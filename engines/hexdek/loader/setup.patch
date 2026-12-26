@@ -1,0 +1,55 @@
+diff --git a/internal/tournament/turn.go b/internal/tournament/turn.go
+index d5a8fb55..daf6d66e 100644
+--- a/internal/tournament/turn.go
++++ b/internal/tournament/turn.go
+@@ -30,6 +30,10 @@ const turnEventBudget = 20000
+ // TakeTurn runs a full turn with no phase hook.
+ func TakeTurn(gs *gameengine.GameState) { takeTurnImpl(gs, nil) }
+ 
++// TakeTurnFromMain plays the active seat's turn from the start of its first
++// main phase: a loaded scenario has already untapped, upkept and drawn.
++func TakeTurnFromMain(gs *gameengine.GameState) { takeTurnFrom(gs, nil, true) }
++
+ // TakeTurnWithHook runs a full turn, calling hook after each phase/step
+ // boundary completes. The showmatch spectator loop uses this for per-phase
+ // snapshot broadcasts and pacing delays.
+@@ -70,6 +74,10 @@ func TurnRunnerForRollout() func(gs *gameengine.GameState) {
+ // Per-seat "played_land_this_turn" state lives on gs.Flags keyed by
+ // seat index so concurrent games stay isolated.
+ func takeTurnImpl(gs *gameengine.GameState, hook func(*gameengine.GameState)) {
++	takeTurnFrom(gs, hook, false)
++}
++
++func takeTurnFrom(gs *gameengine.GameState, hook func(*gameengine.GameState), fromMain bool) {
+ 	if gs == nil {
+ 		return
+ 	}
+@@ -198,20 +206,24 @@ func takeTurnImpl(gs *gameengine.GameState, hook func(*gameengine.GameState)) {
+ 	// #1379 — CR 502.2 counts only the previous turn's ACTIVE player's
+ 	// spells; gs.SpellsCastThisTurn is every player's, so an opponent's
+ 	// instant during that turn kept it day.
+-	gs.SpellsCastByActiveLastTurn = gameengine.SpellsCastByActiveDuringCurrentTurn(gs)
+-	gameengine.EvaluateDayNightAtTurnStart(gs)
++	if !fromMain {
++		gs.SpellsCastByActiveLastTurn = gameengine.SpellsCastByActiveDuringCurrentTurn(gs)
++		gameengine.EvaluateDayNightAtTurnStart(gs)
++	}
+ 
+ 	// Reset every "this turn" tally for every seat (the engine's single
+ 	// reset site; UntapAll repeats the call as a no-op). After day/night,
+ 	// which reads last turn's gs.SpellsCastThisTurn; before the untap step,
+ 	// so nothing that happens during this turn is wiped.
+-	gameengine.ResetTurnTallies(gs, active)
++	if !fromMain {
++		gameengine.ResetTurnTallies(gs, active)
++	}
+ 
+ 	// =========================================================
+ 	// BEGINNING PHASE (§500-§504)
+ 	// =========================================================
+ 
+-	{
++	if !fromMain {
+ 		// §502 Untap step.
+ 		gs.Phase, gs.Step = "beginning", "untap"
+ 		gameengine.ScanExpiredDurations(gs, gs.Phase, gs.Step)

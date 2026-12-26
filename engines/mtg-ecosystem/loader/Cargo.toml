@@ -1,0 +1,17 @@
+[package]
+name = "mtg-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mtg-contracts.workspace = true
+mtg-core = { workspace = true, features = ["testkit"] }
+mtg-sim = { workspace = true, features = ["testkit"] }
+serde_json.workspace = true
+
+[[bin]]
+name = "mtg-kit"
+path = "src/main.rs"
+test = false

@@ -1,0 +1,25 @@
+{
+ "can't play": [
+  "basalt-1-finish",
+  "basalt-2-start",
+  "basalt-3-tutor",
+  "basalt-4-set-up",
+  "atk-not-into-first-strike",
+  "atk-with-first-strike",
+  "atk-giant-growth",
+  "blk-not-first-strike",
+  "blk-protection",
+  "blk-undying",
+  "live-two-cards-left",
+  "live-keep-the-elf-untapped",
+  "live-tutor-at-two",
+  "live-cheap-reanimate",
+  "rem-bounce-the-token",
+  "rem-right-spell-each",
+  "rem-bolt-the-walker",
+  "rem-bounce-the-counters",
+  "wipe-pyroclasm-yes",
+  "wipe-pyroclasm-no",
+  "wipe-whirlwind"
+ ]
+}

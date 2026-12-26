@@ -1,0 +1,144 @@
+diff --git a/engine/rules/oracle_run.go b/engine/rules/oracle_run.go
+index af6c2fb0..6a93ac22 100644
+--- a/engine/rules/oracle_run.go
++++ b/engine/rules/oracle_run.go
+@@ -820,7 +820,7 @@ func collectSetupDecks(sc oracleScenario, seats, turn int, isCommander bool, loo
+ 		// turn/2 ordinary draws per seat, plus one card left in the library.
+ 		// Count named cards even when setup moves them OUT of the library;
+ 		// match ScenarioReplay.build's filler calculation.
+-		deckSize := 40
++		deckSize := 0 // local patch: no Wastes padding
+ 		if t := padDeckTurn(sc, seats, p, turn); t > 1 {
+ 			deckSize = max(deckSize, len(out.decks[p])+t/2+1)
+ 		}
+@@ -1146,6 +1146,14 @@ func (r *oracleRun) build(sc oracleScenario) error {
+ 			e.setupEntryDrops = nil
+ 			return nil
+ 		}
++		if d.Kind == decision.KPriority && e.G.Step == state.StepDraw && len(e.G.Stack) > 0 { // local patch: the draw is part of the setup, so nothing triggers from it
++			for _, id := range append([]state.ObjID{}, e.G.Stack...) {
++				e.emit(events.Event{Kind: events.MoveZone, Obj: id, From: state.ZStack, To: state.ZCeased})
++			}
++			e.priorityRound()
++			regrantStalePriority(e, pendingSeq(d))
++			continue
++		}
+ 		if err := r.answer(d, "setup"); err != nil {
+ 			return err
+ 		}
+@@ -1537,6 +1545,10 @@ func (r *oracleRun) matchPick(d *decision.Decision, pick string, used map[int]bo
+ // filled (CR 700.2d, CR 115.3). A nil usedGroups keeps every caller that
+ // does not read Group exactly as before.
+ func (r *oracleRun) matchPickGrouped(d *decision.Decision, pick string, used map[int]bool, usedGroups map[string]bool) (int, error) {
++	if strings.HasPrefix(pick, "#") { // local patch: an option by its number
++		n, err := strconv.Atoi(pick[1:])
++		return n, err
++	}
+ 	if p, ok := parseSeatRef(pick); ok {
+ 		for _, o := range d.Options {
+ 			if optionAvailable(o, used, usedGroups) && o.Obj == 0 && o.Player == p && o.Kind != "pass" {
+@@ -2351,6 +2363,67 @@ func (r *oracleRun) do(st oracleStep) error {
+ 			manaAbilities = e.availableManaAbilities(seat, id)
+ 		}
+ 		idx, err := oraclePickStepOption(r, st, seat, id, d)
++		// Local patch: tap the seat's own mana, noncreature sources first, until
++		// the wanted option is offered ("tap" op-wide: st.Mana == "").
++		wantAll := false
++		for _, a := range st.Answers {
++			wantAll = wantAll || a.Kind == "tapall"
++		}
++		if wantAll {
++			var keep []oracleAnswer
++			for _, a := range r.answers {
++				if a.Kind != "tapall" {
++					keep = append(keep, a)
++				}
++			}
++			r.answers = keep
++		}
++		held := r.targets
++		heldA := r.answers
++		for n := 0; (err != nil || wantAll) && n < 60; n++ {
++			pick := -1
++			for _, o := range d.Options { // a basic land type of a colour still missing comes first
++				if o.Kind != "activate" || !strings.Contains(o.Label, "for mana") || o.Obj == id {
++					continue
++				}
++				for i, c := range "WUBRG" {
++					if pick < 0 && strings.ContainsRune(e.G.Obj(id).Face().ManaCost, c) && !strings.ContainsRune(poolString(e.G.Players[seat].Pool), c) &&
++						strings.Contains(strings.Join(e.G.Obj(o.Obj).Face().Types, " "), []string{"Plains", "Island", "Swamp", "Mountain", "Forest"}[i]) {
++						pick = o.Index
++					}
++				}
++			}
++			for pass := 0; pass < 2 && pick < 0; pass++ {
++				for _, o := range d.Options {
++					if o.Kind == "activate" && strings.Contains(o.Label, "for mana") && o.Obj != id && (pass == 1 || strings.Contains(strings.Join(e.G.Obj(o.Obj).Face().Types, " "), "Land")) {
++						pick = o.Index
++						break
++					}
++				}
++			}
++			if pick < 0 {
++				break
++			}
++			r.targets, r.answers = nil, nil
++			// a source of several colours makes a colour of the cost not yet in the pool
++			for _, c := range "WUBRG" {
++				if strings.ContainsRune(e.G.Obj(id).Face().ManaCost, c) && !strings.ContainsRune(poolString(e.G.Players[seat].Pool), c) {
++					r.answers = []oracleAnswer{{Kind: "any", Pick: []string{string(c)}}}
++					break
++				}
++			}
++			if serr := r.submit(d, []int{pick}, "tap for mana"); serr != nil {
++				return serr
++			}
++			if serr := r.untilPriority("tap for mana"); serr != nil {
++				return serr
++			}
++			r.targets, r.answers = held, heldA
++			if d, err = r.priorityFor(seat, st.Op); err != nil {
++				return err
++			}
++			idx, err = oraclePickStepOption(r, st, seat, id, d)
++		}
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -2443,6 +2516,15 @@ func (r *oracleRun) do(st oracleStep) error {
+ 					}
+ 				}
+ 				choices, err := oracleAttackChoices(r, d, st.Attackers, defs)
++				for i := range st.Defenders { // local patch
++					if p := strings.SplitN(st.Defenders[i], ":", 2); err == nil && len(p) == 2 {
++						for _, o := range d.Options {
++							if aid, _ := r.resolve(st.Attackers[i]); o.Obj == aid && strings.Contains(o.Label, p[1]) {
++								choices[i] = o.Index
++							}
++						}
++					}
++				}
+ 				if err != nil {
+ 					return err
+ 				}
+@@ -2526,7 +2608,10 @@ func (r *oracleRun) do(st oracleStep) error {
+ 		active, hasActive := parseSeatRef(st.Active)
+ 		for i := 0; i < 2000; i++ {
+ 			d := e.Pending()
+-			if d == nil || e.G.Over {
++			if e.G.Over {
++				return nil // local patch: a finished game is a result
++			}
++			if d == nil {
+ 				return harnessf("pass_to: game stopped")
+ 			}
+ 			if st.Decision != "" && string(d.Kind) == st.Decision && !r.inert(d.Player) {
+@@ -2581,7 +2666,7 @@ func oracleAttackDefenders(st oracleStep) ([]state.PlayerID, error) {
+ 	}
+ 	defs := make([]state.PlayerID, len(st.Defenders))
+ 	for i, ref := range st.Defenders {
+-		def, ok := parseSeatRef(ref)
++		def, ok := parseSeatRef(strings.SplitN(ref, ":", 2)[0]) // local patch: "p1:Name" attacks a planeswalker
+ 		if !ok {
+ 			return nil, harnessf("attack: bad defender %q", ref)
+ 		}

@@ -1,0 +1,20 @@
+[package]
+name = "bl-scen"
+version = "0.0.1"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+baylee-cards-pool.workspace = true
+baylee-cards.workspace = true
+baylee-cards-dsl.workspace = true
+baylee-core.workspace = true
+baylee-ai.workspace = true
+baylee-engine = { workspace = true, features = ["fork"] }
+baylee-gamehost = { workspace = true, features = ["foresight"] }
+baylee-protocol.workspace = true
+baylee-view.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+baylee-client-core.workspace = true

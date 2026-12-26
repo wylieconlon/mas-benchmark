@@ -1,0 +1,16 @@
+{
+ "name": "HexDek",
+ "url": "https://github.com/hexdek-labs/HexDek",
+ "commit": "96ab163b613d837d0400d8256e813ee6dea06ba8",
+ "date": "2026-12-24",
+ "language": "Go",
+ "license": "MIT",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people and the printed text",
+ "settings": {
+  "default": {
+   "player": "written rules",
+   "about": "Its player `yggdrasil` with its default budget of 50 and noise 0.2."
+  }
+ }
+}

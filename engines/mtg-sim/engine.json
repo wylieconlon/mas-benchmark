@@ -1,0 +1,11 @@
+{
+ "name": "mtg-sim",
+ "url": "https://github.com/morvor/mtg-sim",
+ "commit": "eeb81695a44f92550e8544900312898e273dc8fb",
+ "date": "2026-12-24",
+ "language": "Rust",
+ "license": "MIT in Cargo.toml, no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {}
+}

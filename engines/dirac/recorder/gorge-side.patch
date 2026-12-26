@@ -1,0 +1,40 @@
+diff --git a/dirac/oracle/gorge.go b/dirac/oracle/gorge.go
+index c6fa2f35..df7b3e9b 100644
+--- a/dirac/oracle/gorge.go
++++ b/dirac/oracle/gorge.go
+@@ -278,6 +278,9 @@ type prioEntry struct {
+ // NewGorgeSide starts gorge on m with seed, exactly as gorge self-play does
+ // (Matchup.Config, rules.New, Advance). chance, when non-empty, forces the
+ // engine's random outcomes (rules.NewHypothetical; Replay's forced outcomes).
++// OnGorge, when set, sees gorge's engine before its first move (the recorder).
++var OnGorge func(e *rules.Engine)
++
+ func NewGorgeSide(m *Matchup, seed uint64, cfg Config, chance []rules.ChanceDraw) (*GorgeSide, error) {
+ 	g := &GorgeSide{M: m, Cfg: cfg}
+ 	g.id.setLayout(m)
+@@ -293,6 +296,9 @@ func NewGorgeSide(m *Matchup, seed uint64, cfg Config, chance []rules.ChanceDraw
+ 		}
+ 	} else {
+ 		g.E = rules.New(rc)
++		if OnGorge != nil {
++			OnGorge(g.E)
++		}
+ 		g.E.Advance()
+ 	}
+ 	g.id.sync(g.E.G)
+@@ -367,7 +373,15 @@ func (g *GorgeSide) Project(p *Projection) {
+ // InstRef is the canonical reference of a gorge object (reports, policies).
+ func (g *GorgeSide) InstRef(id state.ObjID) Ref { return g.id.ref(g.E.G, id) }
+ 
++// OnAnswer, when set, sees each question of gorge's and its answer before it is given (the recorder).
++var OnAnswer func(e *rules.Engine, d *decision.Decision, in decision.Intent)
++
+ func (g *GorgeSide) submit(in decision.Intent) error {
++	if OnAnswer != nil {
++		if d := g.E.Pending(); d != nil {
++			OnAnswer(g.E, d, in)
++		}
++	}
+ 	g.dirty = true
+ 	if g.hyp {
+ 		return g.E.SubmitHypothetical(in)

@@ -1,0 +1,20 @@
+{
+ "name": "baylee",
+ "url": "https://github.com/AceVik/baylee",
+ "commit": "bb667ba561f13a162ca606dfa7a04f836ccab7df",
+ "date": "2026-12-25",
+ "language": "Rust",
+ "license": "AGPL-3.0-only",
+ "license of the files here": "AGPL-3.0-only",
+ "cards from": "Forge's card files",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "Its Expert player as released."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "The Expert player without its look-ahead."
+  }
+ }
+}

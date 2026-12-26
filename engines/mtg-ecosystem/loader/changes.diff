@@ -1,0 +1,22 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -8,6 +8,7 @@
+     "packages/game-engine/crates/core-tests",
+     "packages/game-engine/crates/de",
+     "packages/game-engine/crates/env",
++    "packages/game-engine/crates/kit",
+     "packages/game-engine/crates/observe",
+     "packages/game-engine/crates/oracle-ast",
+     "packages/game-engine/crates/sim",
+@@ -132,3 +133,11 @@
+ [profile.dev.package.mtg-oracle-ast]
+ incremental = false
+ codegen-units = 64
++
++# Benchmark loader build (added): the release settings with parallel code generation, to compile sooner.
++[profile.kitfast]
++inherits = "release"
++opt-level = 2
++codegen-units = 16
++lto = false
++debug = false

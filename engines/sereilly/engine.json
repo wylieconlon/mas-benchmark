@@ -1,0 +1,11 @@
+{
+ "name": "MTG Simulacrum",
+ "url": "https://github.com/sereilly/mtg-engine",
+ "commit": "bec1f26f407e193bb46f225b7c3cbf0b82955a97",
+ "date": "2026-12-12",
+ "language": "Python",
+ "license": "no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {}
+}

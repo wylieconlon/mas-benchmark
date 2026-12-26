@@ -1,0 +1,642 @@
+diff --git a/crates/rf-engine/Cargo.toml b/crates/rf-engine/Cargo.toml
+--- a/crates/rf-engine/Cargo.toml
++++ b/crates/rf-engine/Cargo.toml
+@@ -11,6 +11,7 @@
+ # secure random numbers for games over the internet
+ chacha20 = { version = "0.10", default-features = false, features = ["rng"] }
+ rand_core = "0.10"
++serde_json = "1"
+ 
+ [lints]
+ workspace = true
+diff --git a/crates/rf-engine/src/cast.rs b/crates/rf-engine/src/cast.rs
+--- a/crates/rf-engine/src/cast.rs
++++ b/crates/rf-engine/src/cast.rs
+@@ -639,6 +639,7 @@
+             let name = s.g.as_face(id, way.face).rules.name.clone();
+             s.player(p).verb("plays").t(" ").named(id, &name)
+         });
++        self.fact(|g| serde_json::json!({"e": "land", "seat": p.0, "id": id.0, "name": g.fact_name(id)}));
+         let by = Some((By::Land, p));
+         let how = Arrival {
+             face: Some(way.face),
+@@ -1023,6 +1024,7 @@
+             return Ok(true);
+         }
+         self.stack.push(item);
++        self.fact_cast(p, id, x, &aimed);
+         self.show_stacked(io, p);
+         let brief = self.may_play(way.permit).is_some_and(|m| m.untimely);
+         self.use_permit(way.permit);
+@@ -1152,6 +1154,10 @@
+         self.note(Kind::Activate, |s| {
+             s.player(p).verb("activates").t(" ").card(id).aimed(&aimed).ability(id, &text).item(key)
+         });
++        let said = self.stack.last().map(|top| (top.steps.clone(), cost.x.is_some().then_some(top.ctx.x)));
++        if let Some((steps, x)) = said.filter(|_| self.log.is_some()) {
++            self.fact_activate(p, id, &steps, ability.tag, x);
++        }
+         self.rode_event(id, &ability, &riders);
+         self.show_stacked(io, p);
+         self.activated_event();
+diff --git a/crates/rf-engine/src/combat.rs b/crates/rf-engine/src/combat.rs
+--- a/crates/rf-engine/src/combat.rs
++++ b/crates/rf-engine/src/combat.rs
+@@ -88,6 +88,7 @@
+         }
+         let (_, options) = self.attack_options(p);
+         let choices: Vec<_> = options.iter().map(|(id, d)| Choice::Attack(*id, *d)).collect();
++        let state = if self.log.is_some() { self.fact_state() } else { serde_json::Value::Null };
+         let max = choices.len();
+         let mut attacks: Vec<(CardId, Target)> = Vec::new();
+         let mut exerting = Vec::new();
+@@ -201,6 +202,7 @@
+             })
+             .collect();
+         let snaps: Vec<_> = self.at_rest(|g| attacks.iter().map(|(id, _)| g.snap(*id)).collect());
++        self.fact_attack(p, state, &options, &attacks);
+         for (i, (id, defender)) in attacks.iter().enumerate() {
+             self.note(Kind::Attack, |s| s.card(*id).size(*id).verb("attacks").t(" ").target(*defender));
+             self.attack_event(&snaps, i, *defender, firsts[i]);
+@@ -527,6 +529,7 @@
+         if let Some((_, c, _)) = &resumed {
+             combat.clone_from(c);
+         }
++        let could = self.fact_could_block(&combat);
+         for p in self.opponents(self.active) {
+             if skipping && resumed.as_ref().is_some_and(|(q, ..)| *q != p) {
+                 continue;
+@@ -607,6 +610,7 @@
+         combat.blocks_declared = true;
+         combat.blocking = combat.attacks.iter().flat_map(|a| a.blockers.iter().copied()).collect();
+         self.combat = Some(combat.clone());
++        self.fact_blocks(could, &combat);
+         // what has left is no attacker any more
+         for a in combat.attacks.iter().filter(|a| !a.blocked && self.on_battlefield(a.attacker)).collect::<Vec<_>>() {
+             self.unblocked_event(a.attacker.id, a.defender);
+diff --git a/crates/rf-engine/src/counters.rs b/crates/rf-engine/src/counters.rs
+--- a/crates/rf-engine/src/counters.rs
++++ b/crates/rf-engine/src/counters.rs
+@@ -313,6 +313,7 @@
+ 
+     /// What triggers when these counters have just been put on something.
+     pub(crate) fn counters_added(&mut self, t: Target, kind: &CounterKind, n: i32, by: PlayerId) {
++        self.fact_counters(t, kind, n);
+         let now = self.count_on(t, kind);
+         let key = if matches!(t, Target::Card(_)) { Key::Card } else { Key::Player };
+         let cause = |g: &Self, amount: i32| {
+diff --git a/crates/rf-engine/src/damage.rs b/crates/rf-engine/src/damage.rs
+--- a/crates/rf-engine/src/damage.rs
++++ b/crates/rf-engine/src/damage.rs
+@@ -215,6 +215,8 @@
+                         _ => said,
+                     }
+                 });
++                let left = if let Target::Player(p) = target { Some(self.player(*p).life - lost[usize::from(p.0)]) } else { None };
++                self.fact_damage(&source, *target, *n, combat, left);
+                 self.damage_this_turn.push((source.obj, *target, *n));
+                 let (by, snap_then) = (Arc::clone(&source), snap.clone());
+                 self.note_damage(crate::annals::Dealt { by, to: *target, snap: snap_then, n: *n, combat });
+diff --git a/crates/rf-engine/src/events.rs b/crates/rf-engine/src/events.rs
+--- a/crates/rf-engine/src/events.rs
++++ b/crates/rf-engine/src/events.rs
+@@ -814,6 +814,7 @@
+         self.ghosts.extend(before);
+         let land = how.by.is_some_and(|(by, _)| by == By::Land);
+         self.said_move(id, old, to, how.how, land);
++        self.fact_leave(id, old, to);
+         let parts = if old.zone == Zone::Battlefield { self.come_apart(id, to) } else { vec![id] };
+         for part in parts {
+             // Java: `Zone.add` leaves out tokens, although they know where they went until they cease to exist
+@@ -1881,6 +1882,7 @@
+                 let life = s.g.player(p).life;
+                 s.player(p).verb("gains").text(format!(" {n} life ({life})"))
+             });
++            self.fact_life(p, n, source.as_deref());
+             let spell = self.resolving_item.as_ref().is_some_and(|i| i.spell.is_some());
+             let cause = Cause { player: Some(p), amount: n, ..Cause::default() }
+                 .flag(Flag::FirstTime, first)
+@@ -1916,6 +1918,7 @@
+                     let life = s.g.player(p).life;
+                     s.player(p).verb("loses").text(format!(" {n} life ({life})"))
+                 });
++                self.fact_life(p, -n, None);
+             }
+             let cause = Cause { player: Some(p), amount: n, ..Cause::default() }
+                 .flag(Flag::FirstTime, first)
+@@ -1947,6 +1950,7 @@
+             let bottom = self.is_odd(Quirk::DrawsFromBottom, None, Some(p));
+             let Some(&id) = (if bottom { library.last() } else { library.first() }) else {
+                 self.player_mut(p).drew_from_empty = true;
++                self.fact(|g| g.fact_empty(p));
+                 break;
+             };
+             let before = self.table.moves.len();
+@@ -2008,7 +2012,10 @@
+                 say.player(s.controller).verb("sacrifices").t(" ").named(s.obj.id, &s.rules.name)
+             });
+         }
+-        self.hushed(Some(Zone::Graveyard), |g| g.move_cards(io, ids, Zone::Graveyard))?;
++        let why = self.fact_why.replace("sacrifice");
++        let moved = self.hushed(Some(Zone::Graveyard), |g| g.move_cards(io, ids, Zone::Graveyard));
++        self.fact_why = why;
++        moved?;
+         let all = snaps.clone();
+         for s in snaps {
+             let player = s.controller;
+@@ -2079,10 +2086,13 @@
+                     .with(Key::Causer, by.map(Thing::Player));
+                 self.happen_watched(TriggerType::Destroyed, cause);
+                 let told = (!dies).then_some(Zone::Graveyard);
+-                match told {
+-                    Some(to) => self.hushed(Some(to), |g| g.move_one(io, id, to, &Arrival::default()))?,
+-                    None => self.move_one(io, id, Zone::Graveyard, &Arrival::default())?,
++                let why = self.fact_why.replace(if dies { "damage" } else { "destroy" });
++                let moved = match told {
++                    Some(to) => self.hushed(Some(to), |g| g.move_one(io, id, to, &Arrival::default())),
++                    None => self.move_one(io, id, Zone::Graveyard, &Arrival::default()),
+                 };
++                self.fact_why = why;
++                moved?;
+                 self.look_between(n);
+             }
+         }
+@@ -2113,6 +2123,7 @@
+             }
+         }
+         for id in ids {
++            self.fact_discard(*id, self.card(*id).owner, by.is_some());
+             let card = self.snap(*id);
+             let player = card.owner;
+             self.player_mut(player).discarded += 1;
+diff --git a/crates/rf-engine/src/facts.rs b/crates/rf-engine/src/facts.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/rf-engine/src/facts.rs
+@@ -0,0 +1,311 @@
++//! What happens in a game as data, for scoring recorded games. Only watches: it asks nothing, draws no random number and
++//! changes nothing, and does nothing at all in games without a log, such as the copies that players try things on.
++//! A fact is an entry of the log without parts whose detail is one JSON object.
++
++use serde_json::{Value, json};
++
++use crate::log::Kind;
++use crate::replace::Loss;
++use crate::rules::{CounterKind, Kw, Tag, Zone};
++use crate::state::{CardId, Combat, Game, Obj, PlayerId, Snap, Step, Target};
++use crate::decide::Choice;
++use crate::rules::Phase;
++
++fn name_of(now: &str, whole: &str) -> String {
++    let front = whole.split(" // ").next().unwrap_or(whole);
++    if now.is_empty() {
++        return "face-down card".to_owned();
++    }
++    // a copy has the name of what it copies, a card with two faces that of its front
++    let n = if whole.split(" // ").any(|f| f == now) { front } else { now.split(" // ").next().unwrap_or(now) };
++    n.strip_suffix(" Token").unwrap_or(n).to_owned()
++}
++
++impl Game {
++    pub(crate) fn fact(&mut self, say: impl FnOnce(&Self) -> Value) {
++        if self.log.is_none() {
++            return;
++        }
++        let v = say(self);
++        self.note(Kind::Other, |s| s.fact(v.to_string()));
++    }
++
++    pub fn fact_name(&self, id: CardId) -> String {
++        let c = self.card(id);
++        name_of(&c.rules.name, &c.whole.name)
++    }
++
++    fn snap_name(s: &Snap) -> String {
++        name_of(&s.rules.name, &s.original.name)
++    }
++
++    /// The card that is being paid for or that is resolving, and whose it is.
++    fn fact_by(&self, v: &mut Value) {
++        let who = if let Some(p) = self.paying.last() {
++            Some((self.fact_name(p.card), self.card(p.card).controller.0))
++        } else {
++            self.resolving_item.as_ref().map(|i| (Self::snap_name(&i.ctx.source), i.ctx.you.0))
++        };
++        if let Some((n, p)) = who {
++            v["by_name"] = json!(n);
++            v["by_seat"] = json!(p);
++        }
++    }
++
++    pub fn fact_state(&self) -> Value {
++        const SAID: [(Kw, &str); 9] = [
++            (Kw::Flying, "flying"),
++            (Kw::Reach, "reach"),
++            (Kw::Menace, "menace"),
++            (Kw::Trample, "trample"),
++            (Kw::Deathtouch, "deathtouch"),
++            (Kw::Indestructible, "indestructible"),
++            (Kw::Hexproof, "hexproof"),
++            (Kw::DoubleStrike, "double strike"),
++            (Kw::Unblockable, "can't be blocked"),
++        ];
++        let players = self.player_ids().filter(|p| !self.player(*p).lost).map(|p| {
++            let pl = self.player(p);
++            let own = self.battlefield.iter().filter(|id| self.card(**id).controller == p);
++            let board: Vec<Value> = own
++                .map(|id| {
++                    let c = self.card(*id);
++                    let creature = c.rules.is(rf_cards::CoreType::Creature);
++                    let kws: Vec<&str> = SAID.iter().filter(|(k, _)| c.now.kws.has(*k)).map(|(_, s)| *s).collect();
++                    let types: Vec<String> = c.rules.types.core.iter().map(|t| format!("{t:?}").to_lowercase()).collect();
++                    let mut v = json!({"id": id.0, "name": self.fact_name(*id), "tapped": c.tapped, "keywords": kws,
++                        "types": types, "token": c.token});
++                    if creature {
++                        v["power"] = json!(c.now.power);
++                        v["toughness"] = json!(c.now.toughness);
++                        v["damage"] = json!(c.damage);
++                        v["sick"] = json!(!c.settled && !c.now.kws.has(Kw::Haste));
++                    }
++                    if let Some(host) = c.attached_to {
++                        v["attached_to"] = json!(host.0);
++                    }
++                    v
++                })
++                .collect();
++            json!({"seat": p.0, "life": pl.life, "hand": pl.hand.iter().map(|id| self.fact_name(*id)).collect::<Vec<_>>(),
++                "library": pl.library.len(), "board": board})
++        });
++        Value::Array(players.collect())
++    }
++
++    pub(crate) fn fact_empty(&self, p: PlayerId) -> Value {
++        let mut v = json!({"e": "empty", "seat": p.0});
++        self.fact_by(&mut v);
++        v
++    }
++
++    fn fact_targets(&self, aimed: &[Target]) -> Value {
++        let one = |t: &Target| match t {
++            Target::Player(p) => json!({"player": p.0}),
++            Target::Card(o) => json!({"id": o.id.0, "name": self.fact_name(o.id), "seat": self.card(o.id).controller.0,
++                "zone": format!("{:?}", self.card(o.id).zone).to_lowercase()}),
++            Target::Ability(a) => json!({"id": a.source.id.0, "name": self.fact_name(a.source.id), "seat": a.you.0, "zone": "stack", "ability": true}),
++        };
++        Value::Array(aimed.iter().map(one).collect())
++    }
++
++    /// A spell has just been put on the stack.
++    pub(crate) fn fact_cast(&mut self, p: PlayerId, id: CardId, x: Option<i32>, aimed: &[Target]) {
++        self.fact(|g| {
++            let mut could = serde_json::Map::new();
++            for q in g.player_ids().filter(|q| *q != p && !g.player(*q).lost) {
++                let mut names: Vec<String> = Vec::new();
++                for c in g.actions(q, false) {
++                    if let Choice::Cast(id) | Choice::CastAs(id, _) = c {
++                        let n = g.fact_name(id);
++                        if !names.contains(&n) {
++                            names.push(n);
++                        }
++                    }
++                }
++                could.insert(q.0.to_string(), json!(names));
++            }
++            let from = g.card(id).cast.map(|c| format!("{:?}", c.from).to_lowercase());
++            let mut v = json!({"e": "cast", "seat": p.0, "id": id.0, "name": g.fact_name(id), "targets": g.fact_targets(aimed),
++                "could_respond": could, "mv": g.card(id).rules.mana_cost.as_ref().map_or(0, |m| m.mana_value()),
++                "phase": format!("{:?}", g.phase)});
++            if let Some(f) = from { v["from"] = json!(f) }
++            if let Some(x) = x { v["x"] = json!(x) }
++            v
++        });
++    }
++
++    pub(crate) fn fact_activate(&mut self, p: PlayerId, id: CardId, steps: &[Step], tag: Tag, x: Option<i32>) {
++        let aimed: Vec<Target> = steps.iter().flat_map(|s| &s.targets).copied().collect();
++        self.fact(|g| {
++            let mut v = json!({"e": "activate", "seat": p.0, "id": id.0, "name": g.fact_name(id),
++                "targets": g.fact_targets(&aimed), "equip": tag == Tag::Equip, "phase": format!("{:?}", g.phase)});
++            if let Some(x) = x { v["x"] = json!(x) }
++            if tag != Tag::Plain { v["kind"] = json!(format!("{tag:?}").to_lowercase()) }
++            v
++        });
++    }
++
++    pub(crate) fn fact_countered(&mut self, id: CardId) {
++        self.fact(|g| {
++            let mut v = json!({"e": "countered", "id": id.0, "name": g.fact_name(id)});
++            g.fact_by(&mut v);
++            v
++        });
++    }
++
++    pub(crate) fn fact_life(&mut self, p: PlayerId, amount: i32, source: Option<&Snap>) {
++        self.fact(|g| {
++            let mut v = json!({"e": "life", "seat": p.0, "amount": amount, "left": g.player(p).life});
++            if let Some(s) = source {
++                v["by_name"] = json!(Self::snap_name(s));
++                v["by_seat"] = json!(s.controller.0);
++            } else {
++                g.fact_by(&mut v);
++            }
++            if g.fact_paying || g.paying_life { v["paid"] = json!(true) }
++            if let Some(n) = v.as_object_mut().and_then(|o| o.remove("by_name")) { v["name"] = n }
++            v
++        });
++    }
++
++    pub(crate) fn fact_damage(&mut self, source: &Snap, to: Target, n: i32, combat: bool, left: Option<i32>) {
++        self.fact(|g| {
++            let mut v = json!({"e": "damage", "id": source.obj.id.0, "name": Self::snap_name(source), "seat": source.controller.0,
++                "to": g.fact_targets(&[to])[0], "amount": n, "combat": combat});
++            if let Some(l) = left { v["left"] = json!(l) }
++            v
++        });
++    }
++
++    /// A permanent has left the battlefield.
++    pub(crate) fn fact_leave(&mut self, id: CardId, old: &Snap, to: Zone) {
++        if old.zone != Zone::Battlefield || matches!(to, Zone::Battlefield | Zone::PhasedOut) {
++            return;
++        }
++        self.fact(|g| {
++            let why = g.fact_why.or(g.fact_small.contains(&id).then_some("toughness")).unwrap_or(match to { Zone::Exile => "exile", Zone::Hand => "bounce", _ => "other" });
++            let mut v = json!({"e": "leave", "id": id.0, "name": Self::snap_name(old), "seat": old.controller.0,
++                "to": format!("{to:?}").to_lowercase(), "why": why, "token": old.token,
++                "mv": old.rules.mana_cost.as_ref().map_or(0, |m| m.mana_value()),
++                "types": old.rules.types.core.iter().map(|t| format!("{t:?}").to_lowercase()).collect::<Vec<_>>()});
++            if g.player(old.owner).lost || g.player(old.controller).lost {
++                v["why"] = json!("other");
++                v["player_lost"] = json!(true);
++            } else if matches!(why, "damage" | "toughness") {
++                v["damaged_by"] = json!(old.damaged_by.iter().map(|o| o.id.0).collect::<Vec<_>>());
++            } else {
++                g.fact_by(&mut v);
++            }
++            v
++        });
++    }
++
++    /// Something makes these smaller.
++    pub(crate) fn fact_shrink(&mut self, ids: &[Obj], n: i32) {
++        self.fact(|g| {
++            let mut v = json!({"e": "shrink", "ids": ids.iter().map(|o| o.id.0).collect::<Vec<_>>(), "amount": n});
++            g.fact_by(&mut v);
++            v
++        });
++    }
++
++    pub(crate) fn fact_counters(&mut self, t: Target, kind: &CounterKind, n: i32) {
++        if let (Target::Card(o), CounterKind::M1M1) = (t, kind) {
++            self.fact_shrink(&[o], -n);
++        }
++    }
++
++    pub(crate) fn fact_discard(&mut self, id: CardId, p: PlayerId, effect: bool) {
++        self.fact(|g| {
++            let why = if !g.paying.is_empty() { "cost" } else if effect || g.resolving_item.is_some() { "effect" }
++                else if g.phase == Phase::Cleanup { "hand size" } else { "effect" };
++            let mut v = json!({"e": "discard", "seat": p.0, "id": id.0, "name": g.fact_name(id), "why": why});
++            g.fact_by(&mut v);
++            v
++        });
++    }
++
++    /// The active player's main phase is over.
++    pub(crate) fn fact_main_end(&mut self, p: PlayerId) {
++        self.fact(|g| {
++            let mut can: Vec<Value> = Vec::new();
++            for c in g.actions(p, false) {
++                let (id, kind) = match c {
++                    Choice::PlayLand(id) | Choice::PlayLandAs(id, _) => (id, "land"),
++                    Choice::Cast(id) | Choice::CastAs(id, _) if g.card(id).commander && g.card(id).zone == Zone::Command => (id, "commander"),
++                    Choice::Cast(id) | Choice::CastAs(id, _) => (id, "spell"),
++                    Choice::Activate(id, i) if g.card(id).rules.activated[i].tag == Tag::Equip => (id, "equip"),
++                    _ => continue,
++                };
++                let mut v = json!({"id": id.0, "name": g.fact_name(id), "kind": kind, "from": format!("{:?}", g.card(id).zone).to_lowercase()});
++                if matches!(kind, "spell" | "commander") && g.card(id).rules.mana_cost.as_ref().is_some_and(|m| m.symbols.contains(&rf_cards::mana::ManaSymbol::X)) { v["x"] = json!(true) }
++                if let Some(host) = g.card(id).attached_to { v["attached_to"] = json!(host.0) }
++                if !can.contains(&v) { can.push(v) }
++            }
++            json!({"e": "main_end", "seat": p.0, "playable": can, "lands_played": g.player(p).lands_played, "phase": format!("{:?}", g.phase)})
++        });
++    }
++
++    pub(crate) fn fact_lose(&mut self, p: PlayerId, why: Loss) {
++        self.fact(|g| {
++            let said = match why { Loss::NoLife => "life", Loss::NoCards => "library", Loss::Poison => "poison",
++                Loss::Commander => "commander damage", Loss::Effect => "card", Loss::Conceded => "conceded" };
++            let mut v = json!({"e": "lose", "seat": p.0, "why": said, "life": g.player(p).life});
++            if why == Loss::Effect { g.fact_by(&mut v) }
++            v
++        });
++    }
++
++    /// Who could block what, for each player that is attacked.
++    pub(crate) fn fact_could_block(&self, combat: &Combat) -> Vec<(PlayerId, Value)> {
++        if self.log.is_none() { return Vec::new() }
++        self.at_rest(|g| {
++            let mut out = Vec::new();
++            for p in g.opponents(g.active) {
++                let at: Vec<CardId> = combat.attacks.iter().filter(|a| g.on_battlefield(a.attacker) && g.defends(p, combat, a)).map(|a| a.attacker.id).collect();
++                if at.is_empty() { continue }
++                let mut could = Vec::new();
++                for id in g.battlefield.iter().copied().filter(|id| g.card(*id).controller == p && g.card(*id).rules.is(rf_cards::CoreType::Creature)) {
++                    let open: Vec<u32> = at.iter().filter(|a| g.can_block(id, **a)).map(|a| a.0).collect();
++                    if !open.is_empty() {
++                        let c = g.card(id);
++                        could.push(json!({"id": id.0, "name": g.fact_name(id), "power": c.now.power, "toughness": c.now.toughness, "attackers": open}));
++                    }
++                }
++                out.push((p, Value::Array(could)));
++            }
++            out
++        })
++    }
++
++    pub(crate) fn fact_blocks(&mut self, could: Vec<(PlayerId, Value)>, combat: &Combat) {
++        for (p, could) in could {
++            self.fact(|g| {
++                let blocks: Vec<Value> = combat.attacks.iter()
++                    .flat_map(|a| a.blockers.iter().filter(|b| g.card(b.id).controller == p).map(move |b| json!({"blocker": b.id.0, "attacker": a.attacker.id.0}))).collect();
++                json!({"e": "block", "seat": p.0, "blocks": blocks, "could_block": could})
++            });
++        }
++    }
++
++    pub(crate) fn fact_attack(&mut self, p: PlayerId, state: Value, options: &[(CardId, Target)], attacks: &[(CardId, Target)]) {
++        self.fact(|g| {
++            let seat = |t: &Target| match t { Target::Player(q) => q.0, Target::Card(o) => g.card(o.id).controller.0, Target::Ability(a) => a.you.0 };
++            let mut could: Vec<(u32, Vec<u8>)> = Vec::new();
++            for (id, t) in options {
++                // a planeswalker is not its player
++                if !matches!(t, Target::Player(_)) { continue }
++                match could.iter_mut().find(|(i, _)| *i == id.0) { Some((_, to)) => to.push(seat(t)), None => could.push((id.0, vec![seat(t)])) }
++            }
++            let list: Vec<Value> = attacks.iter().map(|(id, t)| {
++                let c = g.card(*id);
++                let mut v = json!({"id": id.0, "name": g.fact_name(*id), "power": c.now.power, "toughness": c.now.toughness, "to": seat(t)});
++                if let Target::Card(o) = t { v["at"] = json!({"id": o.id.0, "name": g.fact_name(o.id)}) }
++                v
++            }).collect();
++            json!({"e": "attack", "seat": p.0, "attackers": list,
++                "could_attack": could.into_iter().map(|(id, to)| json!({"id": id, "to": to})).collect::<Vec<_>>(), "state": state})
++        });
++    }
++}
+diff --git a/crates/rf-engine/src/layers.rs b/crates/rf-engine/src/layers.rs
+--- a/crates/rf-engine/src/layers.rs
++++ b/crates/rf-engine/src/layers.rs
+@@ -1727,6 +1727,9 @@
+ 
+     pub(crate) fn alter_at(&mut self, time: u64, affected: Vec<Obj>, what: Vec<What>, until: Vec<Until>) {
+         if !affected.is_empty() && !what.is_empty() {
++            if let Some(n) = what.iter().find_map(|w| if let What::Size(_, t) = w { (*t < 0).then_some(*t) } else { None }) {
++                self.fact_shrink(&affected, n);
++            }
+             self.lasting.push(Lasting { affected, players: Vec::new(), time, what, until });
+         }
+     }
+diff --git a/crates/rf-engine/src/lib.rs b/crates/rf-engine/src/lib.rs
+--- a/crates/rf-engine/src/lib.rs
++++ b/crates/rf-engine/src/lib.rs
+@@ -27,6 +27,7 @@
+ mod events;
+ mod exits;
+ mod faces;
++pub mod facts;
+ pub mod filters;
+ mod keywords;
+ pub mod kinds;
+diff --git a/crates/rf-engine/src/log.rs b/crates/rf-engine/src/log.rs
+--- a/crates/rf-engine/src/log.rs
++++ b/crates/rf-engine/src/log.rs
+@@ -346,6 +346,11 @@
+         self
+     }
+ 
++    pub(crate) fn fact(mut self, json: String) -> Self {
++        self.entry.detail = Some(json);
++        self
++    }
++
+     pub(crate) fn finish(self) -> Entry {
+         self.entry
+     }
+@@ -403,6 +408,9 @@
+     pub(crate) fn said_counter(&mut self, gone: &StackItem) {
+         let by = self.resolving_item.clone();
+         let key = item_key(self, gone);
++        if let Some(id) = gone.spell {
++            self.fact_countered(id);
++        }
+         self.note(Kind::Counter, |s| {
+             let said = s.stacked(gone).verb("is").t(" countered");
+             let said = match &by {
+diff --git a/crates/rf-engine/src/pay.rs b/crates/rf-engine/src/pay.rs
+--- a/crates/rf-engine/src/pay.rs
++++ b/crates/rf-engine/src/pay.rs
+@@ -690,7 +690,10 @@
+             self.card_mut(bill.source()).compleated += 2 * life.min(marked);
+         }
+         for _ in 0..life {
+-            self.lose_life(io, p, 2)?;
++            self.fact_paying = true;
++            let lost = self.lose_life(io, p, 2);
++            self.fact_paying = false;
++            lost?;
+         }
+         Ok(true)
+     }
+@@ -961,7 +964,10 @@
+             }
+             Pay::HalfLife => {
+                 let half = (self.player(p).life + 1).div_euclid(2).max(0);
+-                self.lose_life(io, p, half)?;
++                self.fact_paying = true;
++                let lost = self.lose_life(io, p, half);
++                self.fact_paying = false;
++                lost?;
+             }
+             Pay::Roll { sides, name } => {
+                 let rolls = self.roll_for(io, p, (n, *sides, 0), 0, false, false)?;
+diff --git a/crates/rf-engine/src/state.rs b/crates/rf-engine/src/state.rs
+--- a/crates/rf-engine/src/state.rs
++++ b/crates/rf-engine/src/state.rs
+@@ -1175,6 +1175,11 @@
+     pub discards_at_random: bool,
+     /// What is being paid for right now. Java: `Game.costPaymentStack`.
+     pub paying: Vec<PaidFor>,
++    /// Only for [`crate::facts`]: why permanents leave now, and whether life is being paid.
++    pub fact_why: Option<&'static str>,
++    pub fact_paying: bool,
++    /// Creatures without toughness that the rules put into the graveyard now.
++    pub fact_small: Vec<CardId>,
+     /// What these spells targeted.
+     pub aimed_this_turn: Vec<(Obj, Vec<Target>)>,
+     /// Creatures as they were when they attacked this turn, and what they attacked.
+@@ -1359,6 +1364,9 @@
+             cast_this_turn: Vec::new(),
+             discards_at_random: false,
+             paying: Vec::new(),
++            fact_why: None,
++            fact_paying: false,
++            fact_small: Vec::new(),
+             aimed_this_turn: Vec::new(),
+             attacked_this_turn: Vec::new(),
+             damage_this_turn: Vec::new(),
+diff --git a/crates/rf-engine/src/turn.rs b/crates/rf-engine/src/turn.rs
+--- a/crates/rf-engine/src/turn.rs
++++ b/crates/rf-engine/src/turn.rs
+@@ -298,6 +298,7 @@
+             let turn = s.g.turn;
+             s.text(format!("Turn {turn}, ")).of(p).t(" turn")
+         });
++        self.fact(|g| serde_json::json!({"e": "turn", "n": g.turn, "seat": p.0, "extra": g.annals.extra_turn, "state": g.fact_state()}));
+         for p in &mut self.players {
+             (p.lands_played, p.damage_taken, p.life_lost, p.expended) = (0, 0, 0, 0);
+             (p.drawn, p.drawn_in_step, p.crimes, p.ventured) = (0, 0, 0, 0);
+@@ -614,7 +615,12 @@
+                     }
+                 }
+             }
+-            Phase::Main1 | Phase::BeginCombat | Phase::Main2 | Phase::End => self.step(io, phase)?,
++            Phase::Main1 | Phase::BeginCombat | Phase::Main2 | Phase::End => {
++                self.step(io, phase)?;
++                if matches!(phase, Phase::Main1 | Phase::Main2) && self.winner.is_none() && !self.turn_over && !self.player(p).lost {
++                    self.fact_main_end(p);
++                }
++            }
+         }
+         Ok(())
+     }
+@@ -1158,6 +1164,7 @@
+         changed |= self.start_engines();
+         // all of these are there until the last of them has been found. Java: `noRegCreats`
+         let legends = self.spare_legends(io)?;
++        let small = if self.log.is_some() { dying.clone() } else { Vec::new() };
+         let mut gone = Vec::new();
+         for id in dying.into_iter().chain(fallen).chain(legends).chain(walkers).chain(self.old_worlds()) {
+             if !gone.contains(&id) {
+@@ -1169,7 +1176,11 @@
+         let destroyed = self.in_graveyard_order(io, &destroyed);
+         if !gone.is_empty() || !destroyed.is_empty() {
+             let opened = self.open_batch(&[&gone[..], &destroyed].concat());
+-            self.move_cards(io, &gone, Zone::Graveyard)?;
++            // one by one what they are there for, all at once where they go
++            self.fact_small = small;
++            let moved = self.move_cards(io, &gone, Zone::Graveyard);
++            self.fact_small.clear();
++            moved?;
+             for id in &destroyed {
+                 self.card_mut(*id).deathtouched = false;
+             }
+@@ -1291,6 +1302,7 @@
+             let said = s.player(p).verb(if conceded { "concedes" } else { "loses" });
+             if conceded { said } else { said.t(" the game") }
+         });
++        self.fact_lose(p, why);
+         self.player_mut(p).lost = true;
+         self.losses.push((p, self.loss_checks));
+         // what was there is known to what triggers, although the cards of that player leave at once

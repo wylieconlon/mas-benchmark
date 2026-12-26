@@ -1,0 +1,26 @@
+{
+ "commanders": {
+  "Raffine, Scheming Seer": "Atogatog",
+  "Zurgo Bellstriker": "Atogatog"
+ },
+ "boards": [
+  "win-kiki",
+  "tomb-at-two",
+  "tomb-only",
+  "counter-the-win",
+  "ignore-the-elf",
+  "block-or-die",
+  "counter-the-sweeper",
+  "save-the-counter",
+  "force-at-one-life",
+  "pact-to-live",
+  "pact-you-cant-pay",
+  "protect-the-winner",
+  "not-your-problem",
+  "keep-the-shield",
+  "charm-the-right-mode",
+  "warp-an-opponent",
+  "act-when-behind",
+  "act-when-ahead"
+ ]
+}

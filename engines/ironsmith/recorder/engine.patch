@@ -1,0 +1,47 @@
+--- a/crates/ironsmith-engine/src/game_state/object_state_and_events.rs
++++ b/crates/ironsmith-engine/src/game_state/object_state_and_events.rs
+@@ -5420,6 +5420,7 @@
+     }
+ 
+     pub(crate) fn stage_turn_history_event(&mut self, incoming: &crate::triggers::TriggerEvent) {
++        self.note_fact(incoming);
+         let incoming = self.event_with_retained_trigger_capture(incoming);
+         let incoming = &incoming;
+         if incoming.ordinary_triggers_captured() || incoming.delayed_triggers_captured() {
+@@ -5499,6 +5500,7 @@
+     }
+ 
+     pub(crate) fn record_turn_history_event(&mut self, event: &crate::triggers::TriggerEvent) {
++        self.note_fact(event);
+         if self.action_observations_suppressed()
+             || event.triggers_captured()
+             || self
+--- a/crates/ironsmith-engine/src/game_state.rs
++++ b/crates/ironsmith-engine/src/game_state.rs
+@@ -5913,6 +5913,8 @@
+ /// Complete game state.
+ #[derive(Debug, Clone)]
+ pub struct GameState {
++    /// Recorder: what happened in this game so far.
++    pub facts: crate::facts::FactLog,
+     // Host-provided fallback for named cards outside this game's registered pool.
+     conjure_loader: Option<fn(&str) -> Result<Vec<crate::cards::CardDefinition>, String>>,
+     /// Monotonic, game-local vocabulary from admitted card definitions.
+@@ -6718,6 +6720,7 @@
+             named_ability_counter_programs: std::collections::BTreeMap::new(),
+             object_groups: crate::object_groups::ObjectGroupStore::default(),
+             players: players.into(),
++            facts: Default::default(),
+             conjure_loader: None,
+             object_store: Default::default(),
+             stack: Vec::new().into(),
+--- a/crates/ironsmith-engine/src/lib.rs
++++ b/crates/ironsmith-engine/src/lib.rs
+@@ -43,6 +43,7 @@
+ #[cfg(test)]
+ extern crate self as ironsmith;
+ 
++pub mod facts;
+ pub mod linked_exile;
+ pub mod subroutines;
+ pub mod source_numbers;

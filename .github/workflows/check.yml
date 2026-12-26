@@ -1,0 +1,12 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'wylieconlon/mas-benchmark'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 score/all.py --check
+      - run: python3 -m unittest discover tests

@@ -1,0 +1,8 @@
+{
+ "right, checked by hand": {
+  "bloom": "It doesn't list Savage Knuckleblade as castable until Bloom Tender is tapped. After that it allows it and still refuses Mantis Rider, as the rules say."
+ },
+ "never decides": {
+  "draw-2-start": "With look-ahead, its player repeats Ad Nauseam forever while it tries the move out."
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "can't play": [
+  "breach-1-finish",
+  "breach-2-start",
+  "breach-3-tutor",
+  "breach-4-set-up",
+  "altar-1-finish",
+  "altar-2-start",
+  "altar-3-tutor",
+  "altar-4-set-up",
+  "druid-1-finish",
+  "druid-2-start",
+  "druid-3-tutor",
+  "druid-4-set-up",
+  "foodchain-1-finish",
+  "foodchain-2-start",
+  "foodchain-3-tutor",
+  "foodchain-4-set-up",
+  "basalt-1-finish",
+  "basalt-2-start",
+  "basalt-3-tutor",
+  "basalt-4-set-up",
+  "reanimate-4-set-up",
+  "rem-bolt-the-walker"
+ ]
+}

@@ -1,0 +1,57 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -101,3 +101,7 @@
+ 
+ [profile.dev.package.gx-blob]
+ opt-level = 3
++
++# Benchmark loader builds: these crates only drive the engine.
++[profile.fast.package.gx-scenario]
++opt-level = 1
+--- a/crates/gx-bench/Cargo.toml
++++ b/crates/gx-bench/Cargo.toml
+@@ -50,6 +50,10 @@
+ name = "revisit_rate"
+ path = "examples/revisit_rate.rs"
+ 
++[[example]]
++name = "kitgames"
++path = "examples/kitgames.rs"
++
+ [dependencies]
+ gx-core = { path = "../gx-core" }
+ gx-alloc = { path = "../gx-alloc" }
+--- a/crates/gx-scenario/Cargo.toml
++++ b/crates/gx-scenario/Cargo.toml
+@@ -22,6 +22,9 @@
+ gx-bench = { path = "../gx-bench" }
+ # The compliance-corpus adapter: its protocol side (docs/compliance.md).
+ gx-oracle = { path = "../gx-oracle" }
++gx-policy = { path = "../gx-policy" }
++gx-search = { path = "../gx-search" }
++gx-encode = { path = "../gx-encode" }
+ 
+ # The ledger report (docs/hld/16-scenarios.md, Data).
+ [[bin]]
+@@ -33,6 +36,10 @@
+ name = "gx-vizier"
+ path = "bin/vizier.rs"
+ 
++[[bin]]
++name = "gx-kit"
++path = "bin/kit.rs"
++
+ # Scenarios with known results from another source (docs/compliance.md).
+ [[bin]]
+ name = "gx-known"
+--- a/crates/gx-scenario/src/run/engine.rs
++++ b/crates/gx-scenario/src/run/engine.rs
+@@ -638,6 +638,8 @@
+ }
+ 
+ mod core_engine;
++/// Benchmark loader support.
++pub mod raw;
+ #[cfg(test)]
+ mod older_saves_tests;
+ #[cfg(test)]

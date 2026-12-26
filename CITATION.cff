@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this benchmark, please cite it.
+title: "MAS: a benchmark for MTG Commander game engines"
+authors:
+  - family-names: Conlon
+    given-names: Wylie
+version: "1.0"
+date-released: 2026-12-26
+repository-code: https://github.com/wylieconlon/mas-benchmark
+license: [Apache-2.0, CC-BY-4.0]

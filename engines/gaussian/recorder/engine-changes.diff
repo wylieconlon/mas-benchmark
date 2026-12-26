@@ -1,0 +1,59 @@
+diff --git a/crates/gx-log/src/replay.rs b/crates/gx-log/src/replay.rs
+index 22370da17..29d221893 100644
+--- a/crates/gx-log/src/replay.rs
++++ b/crates/gx-log/src/replay.rs
+@@ -516,6 +516,40 @@ pub fn replay_with<St: ReplayStore>(
+     })
+ }
+ 
++/// Benchmark loader support (added): [`replay_into`], calling `see` with the store just before and
++/// just after every row, so a caller can write down what the row did. Reads a recording only.
++pub fn steps<St: ReplayStore>(
++    rec: &Record<St>,
++    st: &mut St,
++    d: &mut St::Derived,
++    mut see: impl FnMut(&mut St, &mut St::Derived, &Event, bool),
++) -> Result<(), ReplayError> {
++    if rec.is_lost() {
++        return Err(ReplayError::RecordFull);
++    }
++    *st = rec.start;
++    *d = <St::Derived as EmitDerived>::ZERO;
++    let mut cx = Cursor {
++        tape: Tape::new(&rec.tape),
++        bodies: rec.bodies.get(1..).unwrap_or(&[]),
++        order: [0u16; MAX_SHUFFLE],
++    };
++    let mut hash = rec.base_hash;
++    for (index, r) in rec.log.rows().enumerate() {
++        let (ev, index) = (Event::from_bytes(r), index as u32);
++        let logged = if is_mark_row(&ev) {
++            mark_row(st, index, rec.base_tail + u64::from(index), hash, &ev)?
++        } else {
++            see(st, d, &ev, false);
++            let l = apply(st, d, &mut cx, index, &ev)?;
++            see(st, d, &ev, true);
++            l
++        };
++        hash = log::step(hash, &logged.to_bytes());
++    }
++    Ok(())
++}
++
+ /// What a replay into caller-owned buffers produced; the store is the
+ /// caller's ([`replay_into`]).
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+diff --git a/crates/gx-log/src/replay/words.rs b/crates/gx-log/src/replay/words.rs
+index 57f47a3f5..31d0e6176 100644
+--- a/crates/gx-log/src/replay/words.rs
++++ b/crates/gx-log/src/replay/words.rs
+@@ -165,7 +165,8 @@ pub(super) fn apply<St: ReplayStore>(
+             | EventKind::DelayedAdd
+             | EventKind::ShieldAdd
+             | EventKind::LibraryOrder
+-            | EventKind::LibraryRandomBottom,
++            | EventKind::LibraryRandomBottom
++            | EventKind::PatchAdd,
+         ) if ev.a != NO_BODY || ev.event_kind() != Some(EventKind::FramePush) => {
+             payload = cx.entry::<St>(index, &ev)?;
+             if payload_at_c(&ev) {

@@ -1,0 +1,12 @@
+diff --git a/game/engine.js b/game/engine.js
+index 854383e..22cf64b 100644
+--- a/game/engine.js
++++ b/game/engine.js
+@@ -477,6 +477,7 @@ export function paymentPlan(cost, pool, xPaid = null, { allowRestricted = true }
+  * abilities are matched against them; see the trigger section.
+  */
+ function recordEvent(state, event) {
++  globalThis.__events?.push(event);
+   (state.game.events ??= []).push({ ...event, turn: state.game.turn });
+   // Noncombat damage, for the view's missiles (from the source to whatever took
+   // the damage, targeted or not). Numbered so the view can tell what's new.

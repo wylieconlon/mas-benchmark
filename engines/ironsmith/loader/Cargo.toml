@@ -1,0 +1,12 @@
+[package]
+name = "ironsmith-scen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ironsmith = { package = "ironsmith-runtime", path = "../ironsmith-runtime", default-features = false, features = ["serialization", "analysis", "compiler-bridge"] }
+ironsmith-core = { path = "../ironsmith-core", default-features = false }
+ironsmith-duel-ai = { path = "../ironsmith-duel-ai" }
+ironsmith-tools = { path = "../ironsmith-tools" }
+serde_json = "1"

@@ -1,0 +1,16 @@
+{
+ "name": "Kitchen Table",
+ "url": "https://github.com/TomasGranda/kitchen-table-mtg",
+ "commit": "954b105854d7869d604d2abe59edfda299ebb0f3",
+ "date": "2026-12-06",
+ "language": "JavaScript",
+ "license": "AGPL-3.0-or-later",
+ "license of the files here": "AGPL-3.0-or-later",
+ "cards from": "the printed text",
+ "settings": {
+  "default": {
+   "player": "tries moves",
+   "about": "Its own setting: it tries moves for 1.5 seconds a decision."
+  }
+ }
+}

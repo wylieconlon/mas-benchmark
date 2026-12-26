@@ -1,0 +1,94 @@
+diff --git a/cmd/mtgsim/main.go b/cmd/mtgsim/main.go
+index 0631fed9..acc8c06a 100644
+--- a/cmd/mtgsim/main.go
++++ b/cmd/mtgsim/main.go
+@@ -451,7 +451,9 @@ func playOne(out io.Writer, seed uint64, names []string, decks [][]*cards.Card,
+ 			observe = shape.observe
+ 		}
+ 	}
+-	finish := func(n int, status string) {
++	status := "crash"
++	finish := func(n int, s string) {
++		status = s
+ 		if shape != nil {
+ 			shape.finish(e, n, status)
+ 		}
+@@ -472,6 +474,10 @@ func playOne(out io.Writer, seed uint64, names []string, decks [][]*cards.Card,
+ 	// table's own policy answers it, and the seat's game_start sees the
+ 	// choice pending. The drive loop answers the pending decision; no Advance
+ 	// runs the no-host default underneath it.
++	var done func(string)
++	if facts, done = startFacts(e, names, seed); done != nil {
++		defer func() { done(status) }()
++	}
+ 	e.AskStartingPlayer()
+ 
+ 	seats, err := matchSeats(e, reg, seed, names, policies, matchFormat(format), mulligans, out)
+@@ -510,6 +516,7 @@ func playOne(out io.Writer, seed uint64, names []string, decks [][]*cards.Card,
+ 	}
+ 	if err != nil {
+ 		status := "failed"
++		factsErr = err.Error()
+ 		if _, ok := err.(*rules.LivelockError); ok {
+ 			status = "livelock"
+ 		}
+@@ -602,6 +609,12 @@ func driveMatch(e *rules.Engine, seats []engineseat.Seat, route *seatRoute, obse
+ 		if observe != nil {
+ 			observe(e, d)
+ 		}
++		if facts != nil {
++			if factsLimit() {
++				return n, errFactsTime
++			}
++			facts.Decision(d)
++		}
+ 		// A consumer seat (the SpellBench v2 agent) sees the planner's cast
+ 		// candidates only through Decision.PaymentActions; build them before
+ 		// the projection copies the decision.
+@@ -618,6 +631,9 @@ func driveMatch(e *rules.Engine, seats []engineseat.Seat, route *seatRoute, obse
+ 		if err != nil {
+ 			return n, fmt.Errorf("bot error at intent %d: %w", n, err)
+ 		}
++		if facts != nil {
++			facts.Answer(d, in)
++		}
+ 		route.prepareRecord(e, d, in)
+ 		if err := e.Submit(in); err != nil {
+ 			return n, fmt.Errorf("intent %d rejected: %w", n, err)
+diff --git a/engine/deck/deck.go b/engine/deck/deck.go
+index 8ba591c0..e88986fd 100644
+--- a/engine/deck/deck.go
++++ b/engine/deck/deck.go
+@@ -440,7 +440,7 @@ func (f File) ValidateCommander(r *cards.Registry) error {
+ 	for _, e := range f.Cards {
+ 		c := byName[cards.NormalizeName(e.Name)]
+ 		basic := isBasicLand(c)
+-		if e.Count > 1 && !basic && !AnyNumberAllowed(c) {
++		if e.Count > 1 && !basic && !AnyNumberAllowed(c) && !(e.Count <= 9 && strings.Contains(c.Faces[0].Oracle, "up to nine cards named")) {
+ 			errs = append(errs, fmt.Sprintf("card %q appears %d times; a Commander deck is singleton except basic lands", e.Name, e.Count))
+ 		}
+ 		if IsCommanderBanned(c) {
+diff --git a/engine/events/apply.go b/engine/events/apply.go
+index d580e215..073f781a 100644
+--- a/engine/events/apply.go
++++ b/engine/events/apply.go
+@@ -18,10 +18,19 @@ func Emit(g *state.Game, l *Log, e Event) Event {
+ // return *e IS the stored event -- and folds it. e must not point into l's own
+ // Events (Append may reallocate it).
+ func EmitPtr(g *state.Game, l *Log, e *Event) {
++	if Before != nil {
++		Before(l, e)
++	}
+ 	l.AppendPtr(e)
+ 	ApplyPtr(g, e)
++	if After != nil {
++		After(l, e)
++	}
+ }
+ 
++// Before and After watch every event of every log; rules/record_facts.go sets them. nil everywhere else.
++var Before, After func(l *Log, e *Event)
++
+ // Apply folds one event into state. It must stay a pure function of (g, e):
+ // no randomness, no clock, no reads outside g.
+ // ResolveSVarAcrossFaces resolves an Execute$ SVar name against the source

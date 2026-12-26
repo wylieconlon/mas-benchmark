@@ -1,0 +1,19 @@
+{
+ "commanders": {
+  "Raffine, Scheming Seer": "Atogatog"
+ },
+ "boards": [
+  "tomb-at-two",
+  "tomb-only",
+  "counter-the-win",
+  "ignore-the-elf",
+  "block-or-die",
+  "counter-the-sweeper",
+  "save-the-counter",
+  "pact-to-live",
+  "pact-you-cant-pay",
+  "protect-the-winner",
+  "not-your-problem",
+  "keep-the-shield"
+ ]
+}

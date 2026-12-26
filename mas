@@ -1,0 +1,76 @@
+#!/bin/bash
+# Runs one engine on the benchmark.
+#
+#   ./mas cards                      download the card file (once)
+#   ./mas get ENGINE                 fetch the engine at the tested version, with what it needs to build
+#   ./mas build ENGINE               add our loader and build it (no network needed)
+#   ./mas rules ENGINE               the 305 rules boards
+#   ./mas plays ENGINE SETTING [SET] the 267 decision boards, ten tries each, or only the set first, second, wins or third
+#   ./mas games ENGINE SETTING [TABLE...]   full games on the open tables
+#   ./mas trace ENGINE BOARD [SETTING]      one board with every question and answer
+#
+# What the engine prints goes to work/ENGINE/output, and is scored right away.
+# JOBS=4 runs that many programs at a time. MAS_SANDBOX=1 builds and runs the engine without network as its own user (needs root).
+set -eo pipefail
+ROOT=$(cd "$(dirname "$0")" && pwd)
+export MAS_WORK=${MAS_WORK:-$ROOT/work}
+usage() { sed -n '2,/^set/{/^set/d;s/^# \{0,1\}//;p}' "$0"; exit 1; }
+[ $# -gt 0 ] || usage
+if [ "$1" = cards ]; then exec python3 "$ROOT/tools/get_cards.py" "${@:2}"; fi
+[ $# -gt 1 ] || usage
+[ -f "$MAS_WORK/no-tokens.jsonl.gz" ] || { echo "Run ./mas cards first."; exit 1; }
+export ROOT ENGINE=$2 HERE=$ROOT/engines/$2
+[ -f "$HERE/engine.sh" ] || { echo "engines/$ENGINE/engine.sh doesn't exist. Its README says how we ran it."; exit 1; }
+if [ -n "$MAS_SANDBOX" ] && [ "$1" != get ] && [ -z "$MAS_INSIDE" ]; then
+  exec env MAS_CHOWN="$MAS_WORK/$ENGINE" "$ROOT/tools/sandbox.sh" JOBS="${JOBS:-}" SECONDS_A_GAME="${SECONDS_A_GAME:-}" "$ROOT/mas" "$@"
+fi
+export SRC=$MAS_WORK/$ENGINE/src OUT=$MAS_WORK/$ENGINE/output CARDS=$MAS_WORK/cards.json
+export RULES=$ROOT/boards/rules.json PLAYS=$MAS_WORK/$ENGINE/plays.json TABLES=$ROOT/tables/tables.json
+JOBS=${JOBS:-1} LIMIT=${SECONDS_A_GAME:-300}
+mkdir -p "$SRC" "$OUT"
+
+# clone URL COMMIT: the engine at the tested version, in $SRC
+clone() {
+  [ -d "$SRC/.git" ] || git clone -q "$1" "$SRC"
+  git -c safe.directory="$SRC" -C "$SRC" checkout -q "$2"
+}
+# parts COMMAND...: runs COMMAND with "PART OF" added at the end, JOBS at a time, and prints it all
+parts() {
+  local tmp k; tmp=$(mktemp -d)
+  for k in $(seq 0 $((JOBS - 1))); do "$@" "$k" "$JOBS" > "$tmp/$k" 2> "$tmp/$k.err" & done
+  wait || true
+  cat "$tmp"/*.err | tail -n 5 >&2
+  for k in $(seq 0 $((JOBS - 1))); do cat "$tmp/$k"; done
+  rm -r "$tmp"
+}
+# each_table OUTDIR COMMAND [TABLE...]: runs COMMAND with one table's name, JOBS at a time, for the tables given or all of
+# them; tables that already have a file in OUTDIR are skipped
+each_table() {
+  local out=$1 command=$2 t; shift 2
+  [ $# -gt 0 ] || set -- $(python3 -c 'import json, sys; [print(t["table"]) for t in json.load(open(sys.argv[1]))["tables"]]' "$TABLES")
+  for t in "$@"; do
+    ls "$out/$t".* > /dev/null 2>&1 || "$command" "$t" &
+    while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
+  done; wait
+}
+. "$HERE/engine.sh"
+
+case $1 in
+  get) get ;;
+  build) build ;;
+  rules)
+    rules | gzip -9n > "$OUT/rules.txt.gz"
+    python3 "$ROOT/score/boards.py" rules "$OUT/rules.txt.gz" ;;
+  plays)
+    [ -n "$3" ] || { echo "Settings: $SETTINGS"; exit 1; }
+    python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS" "$4"
+    plays "$3" | gzip -9n > "$OUT/plays-$3${4:+-$4}.txt.gz"
+    python3 "$ROOT/score/boards.py" plays "$OUT/plays-$3${4:+-$4}.txt.gz" ;;
+  games)
+    [ -n "$3" ] || { echo "Settings: $SETTINGS"; exit 1; }
+    mkdir -p "$OUT/games-$3"
+    games "$3" "$OUT/games-$3" "${@:4}"
+    python3 "$ROOT/score/games.py" "$OUT/games-$3" ;;
+  trace) python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS"; trace "$3" "$4" ;;
+  *) usage ;;
+esac

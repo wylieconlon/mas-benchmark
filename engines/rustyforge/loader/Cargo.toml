@@ -1,0 +1,11 @@
+[package]
+name = "rf-scen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rf-cards = { path = "../rf-cards" }
+rf-ai = { path = "../rf-ai" }
+rf-engine = { path = "../rf-engine" }
+serde_json = "1"

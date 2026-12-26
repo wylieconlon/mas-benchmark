@@ -1,0 +1,20 @@
+{
+ "name": "argentum",
+ "url": "https://github.com/wingedsheep/argentum-engine",
+ "commit": "b9f544670042f052e0c2798c7e88216e8926c60d",
+ "date": "2026-12-25",
+ "language": "Kotlin",
+ "license": "MIT",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people",
+ "settings": {
+  "default": {
+   "player": "tries moves",
+   "about": "The setting its own server uses (`AiProfile.LIVE`): it tries moves on a copy and plays on from there."
+  },
+  "one-step": {
+   "player": "one step",
+   "about": "The playing on is off (`QUICK=1`). It still tries each move one step."
+  }
+ }
+}

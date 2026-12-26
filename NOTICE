@@ -1,0 +1,42 @@
+MAS: a benchmark for MTG Commander game engines
+Copyright 2026 Wylie Conlon
+
+Scripts, scorer and tools: Apache License 2.0 (LICENSE).
+boards/, results/, docs/, the engines' READMEs and what the engines printed (engines/*/output/): CC BY 4.0 (LICENSES/CC-BY-4.0.txt).
+Code in engines/NAME/loader and engines/NAME/recorder: the license that the folder's README names.
+  GPL-3.0-or-later (LICENSES/GPL-3.0.txt): forge, rustyforge, aetherhub
+  AGPL-3.0 (LICENSES/AGPL-3.0.txt): baylee, ironsmith, kitchen-table
+  Apache-2.0: all others
+
+This repository has no engine's source code. The patches in engines/ quote the few lines around each change, and those
+lines keep their engine's license:
+  gorge and dirac       Apache-2.0, https://github.com/adams-shaun/gorge
+  gaussian              Apache-2.0, Copyright 2026 the gaussian contributors
+  HexDek                MIT, Copyright (c) 2026 HexDek
+  mtg-ecosystem         MIT, Copyright (c) 2026 Josh
+  baylee, ironsmith, Kitchen Table    AGPL-3.0
+  RustyForge            GPL-3.0-or-later
+MIT asks that its text goes along:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+  persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and
+  this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED
+  "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+  HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+  ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Sources
+  Precon lists (decks/bracket-2): MTGJSON, https://mtgjson.com, MIT License.
+  Tournament lists (decks/bracket-5): EDHTop16, https://edhtop16.com, with data provided by TopDeck.gg, https://topdeck.gg.
+    Players' and events' names are left out.
+  How often a deck sits at a table: Playgroup's play counts, CC BY 4.0.
+  Card texts: Scryfall, https://scryfall.com. They are downloaded by ./mas cards and are not in this repository.
+  Answers: Magic's Comprehensive Rules of November 6, 2026 and the official rulings.
+  XMage, https://github.com/magefree/mage, was used to find mistakes in the setups of the first 106 rules boards.
+  The boards were written by Claude (Anthropic) with Wylie Conlon.
+
+MAS is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of
+the materials used are property of Wizards of the Coast. (c) Wizards of the Coast LLC.

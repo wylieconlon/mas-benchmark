@@ -1,0 +1,11 @@
+{
+ "name": "scutemob",
+ "url": "https://github.com/cyngerian/scutemob",
+ "commit": "7078355dc5bf136b58b1f4283b4415aab14fc653",
+ "date": "2026-10-12",
+ "language": "Rust",
+ "license": "MIT in Cargo.toml, no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people",
+ "settings": {}
+}

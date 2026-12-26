@@ -1,0 +1,167 @@
+name,start,end,source,repo,language,stars
+Firemox,2003-10-15,2007-11-18,"SourceForge: registered, newest release",sourceforge.net/projects/firemox,Java,
+nMagic,2005-09-05,2005-11-06,"SourceForge: registered, newest file",sourceforge.net/projects/nmagic,C#,
+Forge,2007-04-25,2026-12-25,listed as a download on MTG Salvation; commit history starts 2011-08-05,Card-Forge/forge,,3005
+Incantus,2008-05-28,2012-05-23,"slightlymagic.net: first download, last release",slightlymagic.net forum 23,Python,
+Wagic,2008-11-02,2026-12-12,commit history,WagicProject/wagic,,416
+Laterna Magica,2009-11-08,2011-12-31,its blog: first and last post,laterna--magica.blogspot.com,Java,
+XMage,2010-03-20,2026-12-24,commit history,magefree/mage,Java,2440
+xaviershay/mtg-bench,2010-03-29,2010-03-29,"GitHub: repository created, last push",xaviershay/mtg-bench,Scala,3
+Magarena,2010-11-19,2023-04-24,commit history,magarena/magarena,,443
+jMagic,2011-07-04,2014-10-22,MTG Salvation: first listed; GitHub: last push,jmagicdev/jmagic,Java,5
+Julian/cardboard,2011-08-03,2012-02-07,"GitHub: repository created, last push",Julian/cardboard,Python,7
+vayerx/yamtg,2011-09-02,2018-10-20,"GitHub: repository created, last push",vayerx/yamtg,Ruby,0
+MedeaMelana/Magic,2011-11-29,2021-05-24,"GitHub: repository created, last push",MedeaMelana/Magic,Haskell,111
+arrdem/OpenSourcerer,2012-01-29,2012-04-25,"GitHub: repository created, last push",arrdem/OpenSourcerer,Python,6
+Magic Grove,2012-05-25,2026-04-14,slightlymagic.net: first release; GitHub: last push,pinky39/grove,C#,134
+kurokikaze/mtg-engine,2013-02-06,2014-05-04,"GitHub: repository created, last push",kurokikaze/mtg-engine,JavaScript,3
+murgatroid99/Python-MTG,2013-10-29,2014-10-13,"GitHub: repository created, last push",murgatroid99/Python-MTG,Python,2
+HackworthCForge/MagesAssembly,2013-12-06,2013-12-07,"GitHub: repository created, last push",HackworthCForge/MagesAssembly,C#,0
+dstuck/mtgAlg,2013-12-11,2015-03-22,"GitHub: repository created, last push",dstuck/mtgAlg,C++,1
+forana/MTG-Engine,2013-12-18,2013-12-18,"GitHub: repository created, last push",forana/MTG-Engine,Java,0
+sdakin/mtg,2014-01-25,2014-03-06,"GitHub: repository created, last push",sdakin/mtg,JavaScript,3
+uponthesun/mtg-engine,2014-02-02,2015-08-09,"GitHub: repository created, last push",uponthesun/mtg-engine,Java,0
+eltados/mpm-magic,2014-08-24,2015-03-24,"GitHub: repository created, last push",eltados/mpm-magic,Ruby,3
+SegFaultx64/mtg-engine,2015-03-13,2015-03-13,"GitHub: repository created, last push",SegFaultx64/mtg-engine,Java,0
+soundasleep/rmagic,2015-06-03,2015-11-20,"GitHub: repository created, last push",soundasleep/rmagic,Ruby,1
+wvrossem/MTG-Scheme,2015-07-04,2024-01-14,"GitHub: repository created, last push",wvrossem/MTG-Scheme,Scheme,2
+zachmay/magick,2015-08-23,2015-08-23,"GitHub: repository created, last push",zachmay/magick,Haskell,0
+michaelcheers/MagicTheGathering,2015-09-16,2015-10-08,"GitHub: repository created, last push",michaelcheers/MagicTheGathering,C#,0
+timdestan/phelddagrif,2015-10-16,2017-12-18,"GitHub: repository created, last push",timdestan/phelddagrif,Scala,1
+mtghub-ru/mtghub-engine,2015-12-14,2016-05-20,"GitHub: repository created, last push",mtghub-ru/mtghub-engine,Common Lisp,0
+fiso/mtgengine,2016-03-03,2022-12-02,"GitHub: repository created, last push",fiso/mtgengine,JavaScript,2
+marthinwurer/MTGEngine,2016-03-22,2016-04-08,"GitHub: repository created, last push",marthinwurer/MTGEngine,Java,1
+lucasdavid/jmagic,2017-03-13,2021-07-27,"GitHub: repository created, last push",lucasdavid/jmagic,Java,4
+Hawaii-iOS-Developer-Meetup/magic001,2017-03-20,2017-03-28,"GitHub: repository created, last push",Hawaii-iOS-Developer-Meetup/magic001,Swift,0
+wanqizhu/mtg-python-engine,2017-07-31,2025-05-05,"GitHub: repository created, last push",wanqizhu/mtg-python-engine,Python,71
+persteenstrup/magic_game,2018-02-07,2018-02-08,"GitHub: repository created, last push",persteenstrup/magic_game,C#,1
+hlynurd/open-mtg,2018-03-30,2019-11-25,"GitHub: repository created, last push",hlynurd/open-mtg,Python,156
+CraigBanach/openmtg,2018-06-12,2018-07-02,"GitHub: repository created, last push",CraigBanach/openmtg,C#,0
+CubeArtisan/MagicEngine2,2018-07-09,2019-07-02,"GitHub: repository created, last push",CubeArtisan/MagicEngine2,C++,5
+adonispujols/MTG_Engine,2018-11-05,2019-04-07,GitHub: three repositories of one project,adonispujols/MTG_Engine-OLD,Python,0
+faha223/MtgEngine-.NET-Core,2018-12-13,2024-09-01,"GitHub: repository created, last push",faha223/MtgEngine-.NET-Core,C#,0
+MatagTheGame/matag-the-game,2019-02-10,2026-09-11,"GitHub: repository created, last push",MatagTheGame/matag-the-game,Kotlin,25
+tvbarthel/mtg-engine,2019-06-15,2019-07-28,"GitHub: repository created, last push",tvbarthel/mtg-engine,Kotlin,0
+MTG-Paradox-Engine/mtg-paradox-engine,2020-01-11,2020-03-26,"GitHub: repository created, last push",MTG-Paradox-Engine/mtg-paradox-engine,TypeScript,4
+sasha-f-white/Magic-The-Gathering-Card-Game-Clone,2020-01-14,2020-01-14,"GitHub: repository created, last push",sasha-f-white/Magic-The-Gathering-Card-Game-Clone,Java,0
+gerard76/magic_engine,2020-03-03,2023-01-19,"GitHub: repository created, last push",gerard76/magic_engine,Ruby,0
+allentiak/magicum,2020-04-02,2026-06-13,"GitHub: repository created, last push",allentiak/magicum,Clojure,9
+DarksteelMike/Sharpening2020,2020-05-31,2023-07-30,"GitHub: repository created, last push",DarksteelMike/Sharpening2020,C#,0
+Origin (ItzHzy),2020-07-05,2023-01-07,GitHub: server and client repositories,ItzHzy/origin-query-server,Python,1
+Warggr/olympusMTG,2020-11-18,2023-06-23,"GitHub: repository created, last push",Warggr/olympusMTG,C++,2
+segfaultec/MTGLib,2020-11-20,2020-12-08,"GitHub: repository created, last push",segfaultec/MTGLib,C#,1
+Joey9801/mtg-engine-rs,2021-03-07,2021-03-23,"GitHub: repository created, last push",Joey9801/mtg-engine-rs,Rust,1
+daniellawson9999/open-mtg-env,2021-06-06,2023-07-13,"GitHub: repository created, last push",daniellawson9999/open-mtg-env,Python,1
+AaronFriel/overseer,2021-06-21,2024-01-10,"GitHub: repository created, last push",AaronFriel/overseer,Rust,6
+benguiden/Magic_The_Gathering_Unity_Clone,2021-07-04,2022-06-27,"GitHub: repository created, last push",benguiden/Magic_The_Gathering_Unity_Clone,C#,0
+radar/mtg,2021-09-27,2026-12-17,"GitHub: repository created, last push",radar/mtg,Ruby,74
+arcboundrav/engine,2021-10-04,2021-10-04,"GitHub: repository created, last push",arcboundrav/engine,Python,0
+MrKomugiko/MTG_ConsoleEngine,2022-01-28,2022-02-09,"GitHub: repository created, last push",MrKomugiko/MTG_ConsoleEngine,C#,0
+omelkonian/formal-mtg,2022-04-02,2022-06-02,"GitHub: repository created, last push",omelkonian/formal-mtg,Agda,1
+thomaseding/mtg-pure,2022-08-31,2026-07-22,"GitHub: repository created, last push",thomaseding/mtg-pure,Haskell,19
+Typing-Monkeys/TeferiTheGathering,2022-11-14,2023-03-09,"GitHub: repository created, last push",Typing-Monkeys/TeferiTheGathering,C,0
+Teddygat0r/mtg-cli,2023-02-02,2023-04-27,"GitHub: repository created, last push",Teddygat0r/mtg-cli,Python,1
+baedan/Magnesium,2023-10-20,2023-11-07,"GitHub: repository created, last push",baedan/Magnesium,Julia,0
+kasperhhk/MTG,2024-01-22,2024-03-01,"GitHub: repository created, last push",kasperhhk/MTG,TypeScript,1
+all-yall/autoarcana,2024-01-27,2024-02-22,"GitHub: repository created, last push",all-yall/autoarcana,Rust,0
+brandonbarringer/mtg.react.game,2024-02-07,2024-02-10,"GitHub: repository created, last push",brandonbarringer/mtg.react.game,TypeScript,0
+drazulay/open-mtg,2024-04-20,2024-04-22,"GitHub: repository created, last push",drazulay/open-mtg,Python,0
+manabot,2024-10-03,2026-12-25,commit history,manabot-community/manabot,,1
+plunder707/MTG-AI-Tactician,2024-10-16,2024-10-16,"GitHub: repository created, last push",plunder707/MTG-AI-Tactician,Python,3
+snebel29/mtg-rules-engine,2024-11-24,2025-01-26,"GitHub: repository created, last push",snebel29/mtg-rules-engine,TypeScript,0
+everharder/MtgBlowfish,2025-01-08,2025-01-18,"GitHub: repository created, last push",everharder/MtgBlowfish,C#,1
+jandeketelaere/MtgEngine,2025-02-16,2025-03-03,"GitHub: repository created, last push",jandeketelaere/MtgEngine,C#,0
+MrCorvid/mtg_engine,2025-03-02,2025-03-02,"GitHub: repository created, last push",MrCorvid/mtg_engine,Python,0
+Avidiyah/CustomMtGEngine,2025-04-30,2025-08-15,"GitHub: repository created, last push",Avidiyah/CustomMtGEngine,Python,0
+pedro-git-projects/go-mtg,2025-07-12,2025-07-13,"GitHub: repository created, last push",pedro-git-projects/go-mtg,Go,0
+arcanite24/open-gathering,2025-07-25,2025-07-29,"GitHub: repository created, last push",arcanite24/open-gathering,TypeScript,3
+loudar/openmtg,2025-08-09,2025-09-22,"GitHub: repository created, last push",loudar/openmtg,TypeScript,0
+xXWhtLotusXx/MTG-Rules-engine,2025-08-12,2025-08-17,"GitHub: repository created, last push",xXWhtLotusXx/MTG-Rules-engine,C#,0
+csce585-mlsystems/MTG-game-engine,2025-09-14,2025-12-09,"GitHub: repository created, last push",csce585-mlsystems/MTG-game-engine,Python,1
+zackharley/mtg-engine,2025-12-08,2025-12-27,"GitHub: repository created, last push",zackharley/mtg-engine,TypeScript,0
+Majik-Gaming/majik,2025-12-15,2026-12-25,"GitHub: repository created, last push",Majik-Gaming/majik,C#,6
+Jonasi-Deetens/MTG-Engine,2025-12-27,2026-06-03,"GitHub: repository created, last push",Jonasi-Deetens/MTG-Engine,Python,0
+atevet-public/mtg-game-engine,2026-01-12,2026-10-11,"GitHub: repository created, last push",atevet-public/mtg-game-engine,Python,0
+wingedsheep/argentum-engine,2026-01-18,2026-12-25,"GitHub: repository created, last push",wingedsheep/argentum-engine,Kotlin,94
+deathbyknowledge/mtg-engine,2026-01-23,2026-01-23,"GitHub: repository created, last push",deathbyknowledge/mtg-engine,Rust,0
+Ironsmith,2026-02-06,2026-12-25,commit history,Chiplis/ironsmith,Rust,21
+T0astxD/MTG,2026-02-13,2026-04-16,"GitHub: repository created, last push",T0astxD/MTG,C++,0
+cyngerian/scutemob,2026-02-28,2026-10-13,"GitHub: repository created, last push",cyngerian/scutemob,Rust,0
+phase,2026-03-10,2026-12-25,GitHub: repository created; commit history for the end,phase-rs/phase,Rust,375
+sheigl/mtg_ai_engine,2026-03-20,2026-10-09,"GitHub: repository created, last push",sheigl/mtg_ai_engine,Python,0
+baabeln/hve-mtg,2026-03-25,2026-03-25,"GitHub: repository created, last push",baabeln/hve-mtg,Python,0
+MTG-Ichor,2026-03-28,2026-12-17,commit history,lcmaier/MTG-Ichor,Rust,1
+Sharkful/Julia-MTG_SIM,2026-03-30,2026-03-31,"GitHub: repository created, last push",Sharkful/Julia-MTG_SIM,Julia,0
+Forkei/mtg-ai,2026-04-07,2026-04-07,"GitHub: repository created, last push",Forkei/mtg-ai,Python,1
+benprew/mage-go,2026-04-10,2026-12-24,"GitHub: repository created, last push",benprew/mage-go,Go,3
+thoppe/mtg-harness,2026-04-12,2026-07-19,"GitHub: repository created, last push",thoppe/mtg-harness,Python,0
+arcana,2026-04-17,2026-12-25,commit history,levineuwirth/arcana,Rust,21
+randomPoison/mtg-engine,2026-04-19,2026-05-31,"GitHub: repository created, last push",randomPoison/mtg-engine,Rust,0
+JaiiR320/mtg-engine,2026-04-21,2026-04-29,"GitHub: repository created, last push",JaiiR320/mtg-engine,TypeScript,0
+HexDek,2026-04-29,2026-12-25,commit history,hexdek-labs/HexDek,,0
+Baldugar/mtg-forge-ts,2026-05-03,2026-05-04,"GitHub: repository created, last push",Baldugar/mtg-forge-ts,TypeScript,0
+tjonestj3/mtg-engine,2026-05-20,2026-05-20,"GitHub: repository created, last push",tjonestj3/mtg-engine,Rust,0
+sereilly/mtg-engine,2026-05-26,2026-12-13,"GitHub: repository created, last push",sereilly/mtg-engine,Python,0
+cgerrity/mtg-state-resolver,2026-05-29,2026-06-01,"GitHub: repository created, last push",cgerrity/mtg-state-resolver,Python,0
+VIXAL-OS/discord-mtg-bot,2026-05-31,2026-12-03,"GitHub: repository created, last push",VIXAL-OS/discord-mtg-bot,Python,0
+jparoz/mecha-oracle,2026-06-02,2026-06-27,"GitHub: repository created, last push",jparoz/mecha-oracle,Rust,0
+joCaldwell/mtg-ecosystem,2026-06-05,2026-12-25,"GitHub: repository created, last push",joCaldwell/mtg-ecosystem,Rust,0
+Boikhethelo/mtg-engine,2026-06-06,2026-06-15,"GitHub: repository created, last push",Boikhethelo/mtg-engine,Java,0
+NinetimexX04/MTG-engine,2026-06-19,2026-07-28,"GitHub: repository created, last push",NinetimexX04/MTG-engine,TypeScript,0
+boryas/libmtg,2026-06-19,2026-12-24,"GitHub: repository created, last push",boryas/libmtg,Rust,0
+yevbar/witchcraft,2026-06-30,2026-09-13,"GitHub: repository created, last push",yevbar/witchcraft,Python,7
+mtg-kernel,2026-07-12,2026-12-24,commit history,mtg-kernel/mtg-kernel,,6
+parun-mtg/parun,2026-07-21,2026-12-25,"GitHub: repository created, last push",parun-mtg/parun,Haskell,12
+Selliott452/mtg-play,2026-07-24,2026-08-26,"GitHub: repository created, last push",Selliott452/mtg-play,Kotlin,0
+ibsgod/mtg-sim,2026-07-25,2026-07-25,"GitHub: repository created, last push",ibsgod/mtg-sim,TypeScript,0
+inlandempire-hub/commander-sim,2026-08-01,2026-08-31,"GitHub: repository created, last push",inlandempire-hub/commander-sim,TypeScript,0
+msmorgan/sylex,2026-08-07,2026-11-18,"GitHub: repository created, last push",msmorgan/sylex,Rust,6
+TylerGauntlett/commander-blitz,2026-08-07,2026-12-17,"GitHub: repository created, last push",TylerGauntlett/commander-blitz,Python,1
+andraaal/storm,2026-08-26,2026-11-29,"GitHub: repository created, last push",andraaal/storm,Rust,0
+Talor-A/tinymtg,2026-08-27,2026-09-17,"GitHub: repository created, last push",Talor-A/tinymtg,TypeScript,1
+AceVik/baylee,2026-08-28,2026-12-25,"GitHub: repository created, last push",AceVik/baylee,Rust,1
+lospooky/mtg-engine,2026-09-01,2026-09-01,"GitHub: repository created, last push",lospooky/mtg-engine,Rust,0
+szymonrychu/magic-cards-model,2026-09-01,2026-12-09,"GitHub: repository created, last push",szymonrychu/magic-cards-model,Python,0
+shaggy806/deckblitz,2026-09-03,2026-12-25,"GitHub: repository created, last push",shaggy806/deckblitz,TypeScript,0
+gorge,2026-09-04,2026-12-13,GitHub: repository created; commit history for the end,adams-shaun/gorge,Go,6
+deknapp/mulligan,2026-09-06,2026-10-06,"GitHub: repository created, last push",deknapp/mulligan,Python,0
+PeteyMHN/cedh-lab,2026-09-09,2026-09-09,"GitHub: repository created, last push",PeteyMHN/cedh-lab,TypeScript,0
+mtg-sim,2026-09-24,2026-12-24,commit history,morvor/mtg-sim,,0
+ucsandman/matchup-lab,2026-09-29,2026-09-30,"GitHub: repository created, last push",ucsandman/matchup-lab,TypeScript,0
+ValentinBonneau/mtg_engine,2026-09-29,2026-10-01,"GitHub: repository created, last push",ValentinBonneau/mtg_engine,TypeScript,0
+boubaca86/mtg-simulator,2026-10-03,2026-12-25,"GitHub: repository created, last push",boubaca86/mtg-simulator,Python,0
+dragoonant/manaforge,2026-10-05,2026-11-03,"GitHub: repository created, last push",dragoonant/manaforge,JavaScript,0
+zenith505/commander_clash,2026-10-11,2026-11-25,"GitHub: repository created, last push",zenith505/commander_clash,TypeScript,0
+puniu3/mtg_ai,2026-10-13,2026-10-13,"GitHub: repository created, last push",puniu3/mtg_ai,Rust,0
+rustmage,2026-10-15,2026-12-25,commit history,altf4/rustmage,Rust,2
+cantrip-rs/cantrip-rs,2026-10-15,2026-12-25,"GitHub: repository created, last push",cantrip-rs/cantrip-rs,Rust,3
+robertkarl/magicbot,2026-10-17,2026-10-17,"GitHub: repository created, last push",robertkarl/magicbot,Rust,1
+abebdm/resolve,2026-10-18,2026-11-03,"GitHub: repository created, last push",abebdm/resolve,Python,0
+andjalis/mtg-simulator,2026-10-19,2026-12-21,"GitHub: repository created, last push",andjalis/mtg-simulator,Python,2
+Kiln,2026-10-20,2026-12-25,commit history,SeanMcKeen/kiln-mtg,Rust,0
+Antikythera,2026-10-24,2026-12-25,commit history,Epistemic-Technology/Antikythera,Rust,0
+greggg230/mtg-zero,2026-10-28,2026-12-21,"GitHub: repository created, last push",greggg230/mtg-zero,Rust,0
+wowseer/forge-rules-rs,2026-11-01,2026-11-03,"GitHub: repository created, last push",wowseer/forge-rules-rs,Rust,0
+Donvenneas/spellbook-table,2026-11-07,2026-12-05,"GitHub: repository created, last push",Donvenneas/spellbook-table,JavaScript,1
+thisiscetin/enjine,2026-11-08,2026-12-04,"GitHub: repository created, last push",thisiscetin/enjine,Ruby,0
+BradleyGebhardt/mtg-engine,2026-11-11,2026-12-16,"GitHub: repository created, last push",BradleyGebhardt/mtg-engine,Rust,0
+Sulltothee/c-_MTG,2026-11-12,2026-11-19,"GitHub: repository created, last push",Sulltothee/c-_MTG,C#,0
+JensJansen/pauper-sim-engine,2026-11-13,2026-12-25,"GitHub: repository created, last push",JensJansen/pauper-sim-engine,Python,0
+Natheddai/mtg-engine,2026-11-13,2026-12-25,"GitHub: repository created, last push",Natheddai/mtg-engine,C#,0
+lfrati/karn.exe,2026-11-21,2026-12-03,"GitHub: repository created, last push",lfrati/karn.exe,Rust,1
+statikana/magic-engine,2026-11-21,2026-12-25,"GitHub: repository created, last push",statikana/magic-engine,Rust,0
+universalpotato/foil-engine,2026-11-23,2026-11-23,"GitHub: repository created, last push",universalpotato/foil-engine,Rust,0
+DorkSoul/Aetherhub,2026-11-23,2026-12-06,"GitHub: repository created, last push",DorkSoul/Aetherhub,Rust,1
+pfrances/mtg-engine,2026-11-23,2026-12-24,"GitHub: repository created, last push",pfrances/mtg-engine,Go,0
+gaussian,2026-11-28,2026-12-25,commit history,mtg-by-numbers/gaussian,Rust,5
+ksiondag/mtg-gpu-engine-training,2026-12-01,2026-12-03,"GitHub: repository created, last push",ksiondag/mtg-gpu-engine-training,Cuda,1
+TomasGranda/kitchen-table-mtg,2026-12-04,2026-12-06,"GitHub: repository created, last push",TomasGranda/kitchen-table-mtg,JavaScript,0
+SA-engine,2026-12-07,2026-12-24,commit history,smallchao/SA-engine,Rust,6
+ayden94/lean-mtg,2026-12-11,2026-12-12,"GitHub: repository created, last push",ayden94/lean-mtg,Lean,1
+RustyForge,2026-12-12,2026-12-25,commit history,rgthigpen/rustyforge,,0
+UnbrandedTech/ai-magic,2026-12-19,2026-12-23,"GitHub: repository created, last push",UnbrandedTech/ai-magic,TypeScript,0
+PASDSALT/preme,2026-12-19,2026-12-25,"GitHub: repository created, last push",PASDSALT/preme,Elixir,0
+garrettmod/ChissOn4,2026-12-21,2026-12-21,"GitHub: repository created, last push",garrettmod/ChissOn4,Python,1
+davidr99/magic-tcg,2026-12-21,2026-12-22,"GitHub: repository created, last push",davidr99/magic-tcg,TypeScript,0
+two-twentyseven/mtg-simulator,2026-12-24,2026-12-24,"GitHub: repository created, last push",two-twentyseven/mtg-simulator,Rust,0
+hbkse/mtg-engine,2026-12-24,2026-12-25,"GitHub: repository created, last push",hbkse/mtg-engine,Rust,0

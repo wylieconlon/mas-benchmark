@@ -1,0 +1,99 @@
+--- a/crates/baylee-engine/src/engine/mod.rs	2026-12-25 18:05:41.664469618 +0000
++++ b/crates/baylee-engine/src/engine/mod.rs	2026-12-25 18:13:52.009277130 +0000
+@@ -1487,6 +1487,10 @@
+                     obj.controlled_since = ts;
+                 }
+             }
++            // BENCHMARK LOADER: places what a preset has no field for. Not a rules change.
++            if let Some(place) = crate::bench::LOAD.with(|l| l.borrow_mut().take()) {
++                place(&mut self.state);
++            }
+             self.trigger_scan_seq = self.state.journal.last_seq();
+             self.state.refresh_characteristics();
+             self.awaiting_answer = false;
+--- a/crates/baylee-engine/src/engine/progress/stack.rs	2026-12-25 18:05:41.669254294 +0000
++++ b/crates/baylee-engine/src/engine/progress/stack.rs	2026-12-26 09:56:28.817650432 +0000
+@@ -851,6 +851,9 @@
+         // a targeted *permanent* spell and a check inside either branch
+         // would miss one of them.
+         let mut resolution_object = self.state.object(top).expect("stack object exists").clone();
++        // BENCHMARK LOADER: a note for the trace. Not a rules change.
++        let source = resolution_object.ability.as_ref().map_or(top, |a| a.source);
++        crate::bench::RESOLVING.with(|r| r.borrow_mut().push((self.state.journal.len(), top, source, resolution_object.controller)));
+         match self.target_legality(top) {
+             TargetLegality::AllIllegal => {
+                 if resolution_object
+--- a/crates/baylee-engine/src/lib.rs	2026-12-25 18:05:41.683768023 +0000
++++ b/crates/baylee-engine/src/lib.rs	2026-12-26 10:03:17.317491131 +0000
+@@ -144,3 +144,25 @@
+ mod aura_bindings;
+ 
+ mod artifact_animation;
++
++/// BENCHMARK LOADER: a door for prepared positions. Not a rules change.
++#[allow(missing_docs)]
++pub mod bench {
++    use crate::state::GameState;
++    use baylee_core::ids::{ObjectId, PlayerId};
++    thread_local! {
++        pub static LOAD: std::cell::RefCell<Option<Box<dyn FnOnce(&mut GameState)>>> = const { std::cell::RefCell::new(None) };
++        /// Where in the journal each spell or ability began to resolve, with its source and controller, for a trace.
++        pub static RESOLVING: std::cell::RefCell<Vec<(usize, ObjectId, ObjectId, PlayerId)>> = const { std::cell::RefCell::new(Vec::new()) };
++        /// Where in the journal the state check destroyed something, for a trace.
++        pub static CHECKED: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
++        /// What the engine's own player did last, for a trace.
++        pub static SAID: std::cell::RefCell<Vec<(PlayerId, crate::choice::PlayerAction)>> = const { std::cell::RefCell::new(Vec::new()) };
++    }
++    pub fn token(s: &mut GameState, p: PlayerId, t: &'static baylee_cards_dsl::TokenDef) -> ObjectId {
++        crate::resolve::tokens::bench_token(s, p, t)
++    }
++    pub fn name(s: &GameState, id: ObjectId) -> String {
++        s.object(id).map_or(String::new(), |o| s.names.get(o.characteristics().name).to_string())
++    }
++}
+--- a/crates/baylee-engine/src/resolve/tokens.rs	2026-12-25 18:05:41.696469620 +0000
++++ b/crates/baylee-engine/src/resolve/tokens.rs	2026-12-25 18:13:52.013245998 +0000
+@@ -1727,3 +1727,8 @@
+ 
+ #[cfg(test)]
+ mod tests;
++
++/// BENCHMARK LOADER: puts one token on the battlefield.
++pub(crate) fn bench_token(state: &mut GameState, controller: PlayerId, token: &'static baylee_cards_dsl::TokenDef) -> ObjectId {
++    create_token_entering(state, controller, token, None, TextChangeMap::IDENTITY, TokenEntry::default())
++}
+--- a/crates/baylee-engine/src/sba.rs	2026-12-25 18:05:41.700020126 +0000
++++ b/crates/baylee-engine/src/sba.rs	2026-12-26 10:08:12.515748097 +0000
+@@ -1108,6 +1108,8 @@
+     if replace_destroy_with_umbra_armor(state, id) {
+         return;
+     }
++    // BENCHMARK LOADER: a note for the trace. Not a rules change.
++    if !by_effect { crate::bench::CHECKED.with(|c| c.borrow_mut().push(state.journal.len())) }
+     put_into_graveyard_with_cause(state, id, departure, Cause::Destroy);
+ }
+ 
+--- a/crates/baylee-gamehost/src/session/pump.rs	2026-12-25 18:05:41.715546907 +0000
++++ b/crates/baylee-gamehost/src/session/pump.rs	2026-12-25 18:35:23.671050180 +0000
+@@ -235,6 +235,7 @@
+     ) -> Option<(PlayerAction, Asked)> {
+         let asked = self.answering(player, &action);
+         let refused = action.clone();
++        baylee_engine::bench::SAID.with(|s| s.borrow_mut().push((player, action.clone())));
+         self.last_attempt = Some((player, by, action.clone()));
+         let applied = self.engine.apply(player, action);
+         self.last_attempt = None;
+--- a/crates/baylee-gamehost/src/session.rs	2026-12-25 18:05:41.714197105 +0000
++++ b/crates/baylee-gamehost/src/session.rs	2026-12-25 18:13:52.015111656 +0000
+@@ -391,6 +391,11 @@
+ }
+ 
+ impl<D: baylee_engine::engine::LoopDetection, R: crate::session::SessionRegistry> Session<D, R> {
++    /// BENCHMARK LOADER: the engine behind this table.
++    pub const fn bench_engine(&mut self) -> &mut baylee_engine::engine::Engine<R, D> {
++        &mut self.engine
++    }
++
+     /// Makes the whole table fair, or lets a level that peeks peek.
+     ///
+     /// Every level but `seer` is fair at any table: it is told its own

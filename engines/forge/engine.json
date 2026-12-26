@@ -1,0 +1,20 @@
+{
+ "name": "Forge",
+ "url": "https://github.com/Card-Forge/forge",
+ "commit": "16a4481bfee22f3f9a43fc8a709b990ca57794bc",
+ "date": "2026-12-24",
+ "language": "Java",
+ "license": "GPL-3.0",
+ "license of the files here": "GPL-3.0-or-later",
+ "cards from": "people",
+ "settings": {
+  "desktop": {
+   "player": "tries moves",
+   "about": "The setting of its desktop program: it tries its options on copies of the game."
+  },
+  "command-line": {
+   "player": "written rules",
+   "about": "As `forge sim` starts a game: written rules only."
+  }
+ }
+}

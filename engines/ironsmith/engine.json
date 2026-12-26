@@ -1,0 +1,20 @@
+{
+ "name": "ironsmith",
+ "url": "https://github.com/Chiplis/ironsmith",
+ "commit": "1128f87052663adcef131cb49c3c720faa91db43",
+ "date": "2026-12-25",
+ "language": "Rust",
+ "license": "AGPL-3.0; its player is a copy of Forge's, GPL-3.0",
+ "license of the files here": "AGPL-3.0-only",
+ "cards from": "the printed text",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "Its player with look-ahead (`search`)."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "The same without it (`ai`)."
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "name": "phase",
+ "url": "https://github.com/phase-rs/phase",
+ "commit": "7b2e7baa436d05a26ec6136357613f8d4aea9784",
+ "date": "2026-12-20",
+ "language": "Rust",
+ "license": "MIT or Apache-2.0",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "medium": {
+   "player": "tries moves",
+   "about": "It searches ahead."
+  },
+  "easy": {
+   "player": "written rules",
+   "about": "It scores moves by written rules, without a search."
+  }
+ }
+}

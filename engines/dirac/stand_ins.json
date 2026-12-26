@@ -1,0 +1,28 @@
+{
+ "commanders": {
+  "Raffine, Scheming Seer": "Atogatog"
+ },
+ "boards": [
+  "win-oracle",
+  "no-lone-consultation",
+  "tomb-at-two",
+  "tomb-only",
+  "keep-combo-pieces",
+  "counter-the-win",
+  "ignore-the-elf",
+  "block-or-die",
+  "counter-the-sweeper",
+  "save-the-counter",
+  "force-the-oracle",
+  "force-at-one-life",
+  "pact-to-live",
+  "pact-you-cant-pay",
+  "protect-the-winner",
+  "not-your-problem",
+  "keep-the-shield",
+  "oracle-1-finish",
+  "oracle-2-start",
+  "oracle-3-tutor",
+  "oracle-4-set-up"
+ ]
+}
