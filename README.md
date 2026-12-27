@@ -31,7 +31,7 @@ You need Python 3.10 or newer, git and Bash. Each engine's README says what else
 
 Nothing of an engine's code is in this repository. `get` downloads it from its author. It is other people's code: `MAS_SANDBOX=1` builds and runs it as its own user without network (Linux, as root). `JOBS=4` runs four at a time.
 
-These ten work that way: Aetherhub, baylee, commander-blitz, Commander Clash (no games), dirac, gorge, HexDek, Kitchen Table, RustyForge and Spellbook Table. For the others the README has the steps we took, and the folder has our code for them. We haven't run those again from this repository.
+These eleven work that way: Aetherhub, argentum, baylee, commander-blitz, Commander Clash (no games), dirac, gorge, HexDek, Kitchen Table, RustyForge and Spellbook Table. For the others the README has the steps we took, and the folder has our code for them. We haven't run those again from this repository.
 
 To score the saved output of all engines again, without running any: `python3 score/all.py`.
 

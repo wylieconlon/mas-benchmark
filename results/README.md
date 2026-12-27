@@ -1,6 +1,6 @@
 # Results
 
-`python3 score/all.py` writes everything here from what the engines printed (`engines/*/output/`). Measured from December 22 to 26, 2026. [The blog post](https://www.manayard.com/blog/mtg-commander-engine-benchmark/) explains the results with examples.
+`python3 score/all.py` writes everything here from what the engines printed (`engines/*/output/`). Measured from December 22 to 26, 2026, and argentum again on December 27. [The blog post](https://www.manayard.com/blog/mtg-commander-engine-benchmark/) explains the results with examples.
 
 | File | |
 |---|---|
@@ -19,8 +19,8 @@
 | 5 | [phase](../engines/phase/), medium | 81 | 95 | 57 | 90 |
 | 6 | [Commander Clash](../engines/commander-clash/), default | 80 | 99 | 47 | 94 |
 | 7 | [Aetherhub](../engines/aetherhub/), easy | 79 | 98 | 49 | 91 |
-| 8 | [Spellbook Table](../engines/spellbook-table/), look-ahead | 74 | 66 | 62 | 94 |
-| 9 | [argentum](../engines/argentum/), one-step | 69 | 94 | 65 | 49 |
+| 8 | [argentum](../engines/argentum/), one-step | 78 | 100 | 66 | 68 |
+| 9 | [Spellbook Table](../engines/spellbook-table/), look-ahead | 74 | 66 | 62 | 94 |
 | 10 | [XMage](../engines/xmage/), skill-2 | 66 | 99 | 59 | 40 |
 | 11 | [HexDek](../engines/hexdek/), default | 58 | 38 | 42 | 95 |
 | 12 | [ironsmith](../engines/ironsmith/), written-rules | 54 | 100 | 55 | 8 |
@@ -60,8 +60,8 @@ One line for each setting of an engine's computer player.
 | [Spellbook Table](../engines/spellbook-table/), look-ahead | tries moves | 202 | 54 | 62% |  |
 | Spellbook Table, written-rules | written rules | | | 58% |  |
 | **Cards from people** | | | | | |
-| [argentum](../engines/argentum/), default | tries moves | 286 | 15 | 66% | 5 |
-| argentum, one-step | one step | | | 65% | 5 |
+| [argentum](../engines/argentum/), default | tries moves | 305 |  | 67% |  |
+| argentum, one-step | one step | | | 66% |  |
 | [Forge](../engines/forge/), command-line | written rules | 303 |  | 64% |  |
 | Forge, desktop | tries moves | | | 70% |  |
 | [XMage](../engines/xmage/), skill-2 | tries moves | 198 |  | 59% |  |
@@ -107,7 +107,7 @@ One line for each setting of an engine's computer player.
 | phase, medium | 153 of 160 | 38 s | 5.5 |  |
 | [Spellbook Table](../engines/spellbook-table/), look-ahead | 156 of 160 | 8.8 s | 3.3 |  |
 | **Cards from people** | | | | |
-| [argentum](../engines/argentum/), one-step | 85 of 160 | 103 s | 4.2 | 6 |
+| [argentum](../engines/argentum/), one-step | 114 of 160 | 99 s | 3.6 | 1 |
 | [Forge](../engines/forge/), command-line | 157 of 160 | 36 s | 3.1 |  |
 | Forge, desktop | 145 of 160 | 171 s | 2.0 |  |
 | [XMage](../engines/xmage/), skill-2 | 75 of 160 | over 300 s | 7.2 |  |
@@ -139,8 +139,8 @@ One line for each setting of an engine's computer player.
 | [Forge](../engines/forge/), command-line | 1.4 | 0.5 | 0.1 | 1.1 | 0.0 | 3.1 |
 | [Spellbook Table](../engines/spellbook-table/), look-ahead | 1.3 | 1.5 | 0.3 | 0.0 | 0.2 | 3.3 |
 | [RustyForge](../engines/rustyforge/), look-ahead | 0.1 | 0.6 | 0.5 | 2.2 | 0.0 | 3.4 |
+| [argentum](../engines/argentum/), one-step | 0.1 | 0.5 | 0.6 | 2.2 | 0.1 | 3.6 |
 | [RustyForge](../engines/rustyforge/), one-step | 0.2 | 0.4 | 0.5 | 2.9 | 0.1 | 4.1 |
-| [argentum](../engines/argentum/), one-step | 0.6 | 0.7 | 0.4 | 2.5 | 0.0 | 4.2 |
 | [gorge](../engines/gorge/), default | 0.1 | 1.4 | 1.2 | 1.0 | 1.0 | 4.6 |
 | [HexDek](../engines/hexdek/), default | 0.4 | 1.3 | 0.8 | 1.9 | 0.6 | 5.0 |
 | [phase](../engines/phase/), easy | 1.2 | 0.6 | 1.4 | 1.2 | 0.6 | 5.1 |
