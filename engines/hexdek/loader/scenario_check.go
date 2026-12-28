@@ -644,6 +644,15 @@ func btoi(b bool) int {
 	return 0
 }
 
+// sameCard: the names agree on a face. A script names a two-faced card by its whole name or by the face it uses
+// ("play_land Malakir Mire" for Malakir Rebirth // Malakir Mire).
 func sameCard(a, b string) bool {
-	return strings.EqualFold(strings.Split(a, " // ")[0], strings.Split(b, " // ")[0])
+	for _, x := range append(strings.Split(a, " // "), a) {
+		for _, y := range append(strings.Split(b, " // "), b) {
+			if strings.EqualFold(x, y) {
+				return true
+			}
+		}
+	}
+	return false
 }
