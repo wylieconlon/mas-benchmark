@@ -247,6 +247,19 @@ func (h *scriptHat) ChooseDiscard(gs *gameengine.GameState, seat int, hand []*ga
 	return h.Hat.ChooseDiscard(gs, seat, hand, n)
 }
 
+// ChooseEntryLifePayment answers a shock land's "pay 2 life" from the script's choices ("pay 2 life: yes").
+// Without one, nothing optional is paid. HexDek asks this only of a player that can answer it; otherwise it pays.
+func (h *scriptHat) ChooseEntryLifePayment(_ *gameengine.GameState, seat int, _ *gameengine.Permanent, cost int) bool {
+	if h.now != nil && h.now.Seat == seat {
+		for _, c := range h.now.Choices {
+			if answer, ok := strings.CutPrefix(strings.ToLower(c), fmt.Sprintf("pay %d life:", cost)); ok {
+				return strings.TrimSpace(answer) == "yes"
+			}
+		}
+	}
+	return false
+}
+
 func (h *scriptHat) ChooseX(_ *gameengine.GameState, _ int, _ *gameengine.Card, most int) int {
 	if h.now != nil {
 		return min(h.now.X, most)
