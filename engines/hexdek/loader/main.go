@@ -77,8 +77,22 @@ func main() {
 			if len(args) > 2 {
 				gs.EventTap = trace
 			}
+			// Trying a cast for real spends mana that the next question would need, so with more than one
+			// can_cast each is asked on its own run of the board.
+			ask := func(gs *gameengine.GameState, seat int) []string { return tournament.CanCastNow(gs, sc, seat) }
+			if len(tournament.CanCastFacts(sc)) > 1 {
+				ask = func(_ *gameengine.GameState, seat int) []string {
+					out := []string{}
+					for _, k := range tournament.CanCastFacts(sc) {
+						if f := sc.Expect[k]; f.Seat == seat && askAlone(raw, seed, k, corpus, meta) {
+							out = append(out, f.Card)
+						}
+					}
+					return out
+				}
+			}
 			t := time.Now()
-			sc.AtCheck = func(gs *gameengine.GameState) { board(gs, sc, seed, time.Since(t).Seconds()) }
+			sc.AtCheck = func(gs *gameengine.GameState) { board(gs, sc, seed, time.Since(t).Seconds(), ask) }
 			done := make(chan bool)
 			go func() {
 				defer func() {
@@ -101,6 +115,24 @@ func main() {
 	}
 }
 
+// askAlone plays the board again up to its check point and asks only its k-th expected fact, a can_cast.
+func askAlone(raw json.RawMessage, seed int64, k int, corpus *astload.Corpus, meta *deckparser.MetaDB) (yes bool) {
+	sc, err := tournament.ParseScenario(raw)
+	if err != nil {
+		return false
+	}
+	gs, err := tournament.LoadScenario(sc, seed, corpus, meta)
+	if err != nil {
+		return false
+	}
+	for _, s := range gs.Seats {
+		s.Hat = hat.NewYggdrasilHatWithNoise(nil, 50, 0.2)
+	}
+	sc.AtCheck = func(gs *gameengine.GameState) { yes = tournament.CanCastFact(gs, sc, k) }
+	tournament.CheckScenario(gs, sc)
+	return yes
+}
+
 func names(cards []*gameengine.Card) []string {
 	out := []string{}
 	for _, c := range cards {
@@ -121,7 +153,7 @@ func tokenName(n string) string {
 	return strings.ToUpper(last[:1]) + last[1:]
 }
 
-func board(gs *gameengine.GameState, sc *tournament.Scenario, seed int64, seconds float64) {
+func board(gs *gameengine.GameState, sc *tournament.Scenario, seed int64, seconds float64, ask func(*gameengine.GameState, int) []string) {
 	id := sc.ID
 	var seats []map[string]any
 	var tokens []string
@@ -137,8 +169,23 @@ func board(gs *gameengine.GameState, sc *tournament.Scenario, seed int64, second
 				}
 			}
 			slices.Sort(counters)
-			name := strings.TrimSuffix(p.Card.DisplayName(), " Token")
-			if p.IsToken() {
+			// The name the layers give it: a copy's or a transformed face's. A face-down permanent has none.
+			name := p.Card.DisplayName()
+			if ch.Name != "" {
+				name = ch.Name
+			}
+			// HexDek names a transforming card "Front // Back" on either face; Transformed says which is up.
+			if front, back, ok := strings.Cut(name, " // "); ok {
+				name = front
+				if p.Transformed {
+					name = back
+				}
+			}
+			if ch.FaceDown {
+				name = ""
+			}
+			name = strings.TrimSuffix(name, " Token")
+			if p.IsToken() && name != "" {
 				name = tokenName(name)
 			}
 			field = append(field, map[string]any{"name": name, "counters": "[" + strings.Join(counters, ", ") + "]", "token": p.IsToken(), "tapped": p.Tapped,
@@ -160,7 +207,7 @@ func board(gs *gameengine.GameState, sc *tournament.Scenario, seed int64, second
 	slices.Sort(tokens)
 	if sc.Kind == "rules" { // last, because asking changes the game
 		for i := range seats {
-			seats[i]["castable"] = tournament.CanCastNow(gs, sc, i)
+			seats[i]["castable"] = ask(gs, i)
 		}
 	}
 	b, _ := json.Marshal(map[string]any{"id": id, "seed": seed, "active": gs.Active, "seconds": seconds, "seats": seats})
