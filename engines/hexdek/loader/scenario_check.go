@@ -70,6 +70,150 @@ func (h *scriptHat) take(a *ScenarioAction) {
 	h.now, *h.todo = &act, (*h.todo)[1:]
 }
 
+// do takes a cast or activate step itself, through the engine's own CastSpell and ActivateAbility, with the
+// script's targets. It is used when HexDek's player wasn't offered the step: its lists of castable spells and
+// of abilities are the player's own choice, not the rules'.
+// The step counts as taken only if the engine accepted it.
+func (h *scriptHat) do(a *ScenarioAction) bool {
+	gs, seat := h.gs, a.Seat
+	s := gs.Seats[seat]
+	act := *a
+	h.now = &act
+	defer func() { h.now = nil }()
+	targets := h.targets(a.Targets)
+	// Untap what HexDek's player tapped for mana it hasn't spent, so a cost that taps a creature (crew) sees it untapped.
+	gameengine.ReleaseSpeculativeMana(gs)
+	ok := false
+	switch a.Do {
+	case "cast":
+		for _, c := range s.Hand {
+			if sameCard(c.DisplayName(), a.Card) {
+				tapAllManaSources(gs, s)
+				ok = gameengine.CastSpell(gs, seat, c, targets) == nil && !slices.Contains(s.Hand, c)
+				break
+			}
+		}
+		for _, c := range s.CommandZone {
+			if !ok && sameCard(c.DisplayName(), a.Card) {
+				tapAllManaSources(gs, s)
+				ok = gameengine.CastCommanderFromCommandZone(gs, seat, engineName(s.CommanderNames, a.Card), gameengine.ManaCostOf(c)) == nil
+				break
+			}
+		}
+	case "activate":
+		perm, idx := h.ability(seat, a)
+		if strings.HasPrefix(strings.ToLower(a.Ability), "crew") { // crew is a keyword, not an activated ability in the card data
+			perm = nil
+			for _, p := range s.Battlefield {
+				if perm == nil && p != nil && p.Card != nil && named(p, a.Card) {
+					perm = p
+				}
+			}
+		}
+		if perm != nil && strings.HasPrefix(strings.ToLower(a.Ability), "crew") {
+			var crew []*gameengine.Permanent // the creatures the choices name ("tap Llanowar Elves")
+			for _, p := range s.Battlefield {
+				for _, c := range a.Choices {
+					if p != perm && !p.Tapped && p.IsCreature() && strings.Contains(strings.ToLower(c), strings.ToLower(p.Card.DisplayName())) && !slices.Contains(crew, p) {
+						crew = append(crew, p)
+					}
+				}
+			}
+			ok = len(crew) > 0 && gameengine.CrewVehicle(gs, seat, perm, crew) == nil
+		} else if perm != nil {
+			tapAllManaSources(gs, s)
+			ok = gameengine.ActivateAbility(gs, seat, perm, idx, targets) == nil
+		}
+	}
+	if ok && len(*h.todo) > 0 && &(*h.todo)[0] == a {
+		*h.todo = (*h.todo)[1:]
+	}
+	return ok
+}
+
+// ability finds the seat's permanent the step names and, of its activated abilities, the one whose text shares
+// most words with the step's.
+func (h *scriptHat) ability(seat int, a *ScenarioAction) (*gameengine.Permanent, int) {
+	var best *gameengine.Permanent
+	idx, most := -1, 0
+	for _, p := range h.gs.Seats[seat].Battlefield {
+		if p == nil || p.Card == nil || p.Card.AST == nil || !named(p, a.Card) {
+			continue
+		}
+		for i, ab := range p.Card.AST.Abilities {
+			if act, ok := ab.(*gameast.Activated); ok {
+				if n := sharedWords(a.Ability, act.Raw); n > most || best == nil {
+					best, idx, most = p, i, n
+				}
+			}
+		}
+	}
+	if best == nil {
+		// A per-card handler, or a predefined token (Clue, Food), owns an ability the card's text doesn't give.
+		for _, p := range h.gs.Seats[seat].Battlefield {
+			if p != nil && p.Card != nil && named(p, a.Card) &&
+				(p.IsToken() || gameengine.HasActivatedHook != nil && gameengine.HasActivatedHook(p.Card.DisplayName())) {
+				return p, 0
+			}
+		}
+	}
+	return best, idx
+}
+
+// named: the permanent is the card a step names. HexDek calls a predefined token "Clue Token".
+func named(p *gameengine.Permanent, name string) bool {
+	return sameCard(strings.TrimSuffix(p.Card.DisplayName(), " Token"), name)
+}
+
+// targets turns the script's targets into the engine's; nil when one of them isn't there to be named.
+func (h *scriptHat) targets(wants []string) []gameengine.Target {
+	var out []gameengine.Target
+	for _, want := range wants {
+		found := false
+		if name, ok := strings.CutPrefix(want, "spell:"); ok {
+			for i := len(h.gs.Stack) - 1; i >= 0 && !found; i-- {
+				if it := h.gs.Stack[i]; it != nil && it.Card != nil && sameCard(it.Card.DisplayName(), name) {
+					out, found = append(out, gameengine.Target{Kind: gameengine.TargetKindStackItem, Stack: it, Seat: -1}), true
+				}
+			}
+		} else if n, err := strconv.Atoi(strings.TrimPrefix(want, "seat:")); err == nil && strings.HasPrefix(want, "seat:") {
+			out, found = append(out, gameengine.Target{Kind: gameengine.TargetKindSeat, Seat: n}), true
+		} else {
+			for _, s := range h.gs.Seats {
+				for _, p := range s.Battlefield {
+					if t := (gameengine.Target{Kind: gameengine.TargetKindPermanent, Permanent: p, Seat: -1}); !found && h.matches(t, want) {
+						out, found = append(out, t), true
+					}
+				}
+			}
+		}
+		if !found {
+			return nil
+		}
+	}
+	return out
+}
+
+// driveRest takes, through do, the steps the active seat's player left untaken in the main phase just played.
+func driveRest(gs *gameengine.GameState, sc *Scenario, todo *[]ScenarioAction, main2 bool) {
+	for len(*todo) > 0 {
+		a := &(*todo)[0]
+		if a.Seat != gs.Active || a.InResponseTo != "" || gs.Turn != sc.Turn+a.Turn ||
+			!(a.Step == "" || a.Step == "main1" || main2 && a.Step == "main2") || a.Do != "cast" && a.Do != "activate" {
+			return
+		}
+		h, ok := gs.Seats[a.Seat].Hat.(*scriptHat)
+		if !ok || !h.do(a) {
+			return
+		}
+		drainStack(gs)
+		gameengine.StateBasedActions(gs)
+		if gs.CheckEnd() {
+			return
+		}
+	}
+}
+
 func (h *scriptHat) ChooseLandToPlay(gs *gameengine.GameState, seat int, lands []*gameengine.Card) *gameengine.Card {
 	return h.pick(seat, lands, "play_land")
 }
@@ -134,7 +278,7 @@ func (h *scriptHat) ChooseActivation(gs *gameengine.GameState, seat int, options
 
 // isManaStep: the script taps or sacrifices the card for mana, by the words of the step or the ability they begin.
 func isManaStep(gs *gameengine.GameState, a ScenarioAction) bool {
-	if strings.Contains(a.Ability, "Add") {
+	if strings.HasPrefix(a.Ability, "{T}: Add") {
 		return true
 	}
 	seat := gs.Seats[a.Seat]
@@ -148,7 +292,9 @@ func isManaStep(gs *gameengine.GameState, a ScenarioAction) bool {
 		}
 		for _, ab := range c.AST.Abilities {
 			if act, ok := ab.(*gameast.Activated); ok && strings.HasPrefix(strings.ToLower(act.Raw), strings.ToLower(a.Ability)) {
-				return strings.Contains(strings.ToLower(act.Raw), ": add")
+				// HexDek's player taps for mana by itself; a mana ability with another cost (Ashnod's Altar) it never uses.
+				cost, effect, _ := strings.Cut(strings.ToLower(act.Raw), ":")
+				return strings.TrimSpace(cost) == "{t}" && strings.HasPrefix(strings.TrimSpace(effect), "add")
 			}
 		}
 	}
@@ -456,8 +602,11 @@ func CheckScenario(gs *gameengine.GameState, sc *Scenario) (wrong []string, held
 	// HexDek casts before it activates abilities, so a spell after an ability waits for the second main phase.
 	phases := 0
 	takeTurnFrom(gs, func(gs *gameengine.GameState) {
+		if phases++; phases == 1 || phases == 3 {
+			driveRest(gs, sc, &todo, phases == 3) // what the player left untaken in main 1 or main 2
+		}
 		// After main 1, after combat, or after main 2 when a step is still left for it.
-		if phases++; sc.CheckAt == "after_script" && lastTurn == 0 && (phases == 1 && !combat && len(todo) == 0 || phases == 2 && len(todo) == 0 || phases == 3) {
+		if sc.CheckAt == "after_script" && lastTurn == 0 && (phases == 1 && !combat && len(todo) == 0 || phases == 2 && len(todo) == 0 || phases == 3) {
 			check()
 		}
 	}, true)
@@ -480,7 +629,9 @@ func CheckScenario(gs *gameengine.GameState, sc *Scenario) (wrong []string, held
 		gs.Turn++
 		phases := 0
 		takeTurnFrom(gs, func(gs *gameengine.GameState) {
-			phases++
+			if phases++; phases == 4 || phases == 6 {
+				driveRest(gs, sc, &todo, phases == 6) // what the player left untaken in main 1 or main 2
+			}
 			if sc.CheckAt == "next_turn" && phases == 2 || sc.CheckAt == "next_main" && phases == 3 ||
 				gs.Turn == sc.Turn+checkTurn && phases == map[string]int{"upkeep": 2, "draw": 3, "main1": 3, "main2": 5}[checkStep] {
 				check()
