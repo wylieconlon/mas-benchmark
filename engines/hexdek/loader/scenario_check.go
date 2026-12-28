@@ -399,6 +399,9 @@ func CheckScenario(gs *gameengine.GameState, sc *Scenario) (wrong []string, held
 	check := func() {
 		if !done {
 			done = true
+			// HexDek's player taps every mana source up front and gets back what it doesn't spend,
+			// with the pain of a painful land, when the step ends. Do that now, before reading the board.
+			gameengine.ReleaseSpeculativeMana(gs)
 			if sc.AtCheck != nil {
 				sc.AtCheck(gs)
 			}
