@@ -220,8 +220,9 @@ func LoadScenario(sc *Scenario, seed int64, corpus *astload.Corpus, meta *deckpa
 		}
 	}
 
-	// Second pass: set the position.
-	gs.Stack, gs.DelayedTriggers = nil, nil
+	// Second pass: set the position. A delayed trigger a handler registered stays: HexDek
+	// keeps some printed triggers that way (Underworld Breach's end-step sacrifice).
+	gs.Stack = nil
 	for i := range sc.Players {
 		p, s, z := &sc.Players[i], gs.Seats[i], at[i]
 		s.Hand, s.Library, s.Graveyard, s.Exile, s.CommandZone = z.hand, z.library, z.graveyard, z.exile, z.command
