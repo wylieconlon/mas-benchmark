@@ -260,6 +260,24 @@ func (h *scriptHat) ChooseEntryLifePayment(_ *gameengine.GameState, seat int, _ 
 	return false
 }
 
+// ChoosePutBack puts back the cards the script names ("put both Craw Wurms on top").
+func (h *scriptHat) ChoosePutBack(gs *gameengine.GameState, seat int, hand []*gameengine.Card, n int) []*gameengine.Card {
+	var out []*gameengine.Card
+	if h.now != nil && h.now.Seat == seat {
+		for _, choice := range h.now.Choices {
+			for _, c := range hand {
+				if len(out) < n && strings.Contains(strings.ToLower(choice), strings.ToLower(c.DisplayName())) && !slices.Contains(out, c) {
+					out = append(out, c)
+				}
+			}
+		}
+	}
+	if len(out) == n {
+		return out
+	}
+	return h.Hat.ChoosePutBack(gs, seat, hand, n)
+}
+
 func (h *scriptHat) ChooseX(_ *gameengine.GameState, _ int, _ *gameengine.Card, most int) int {
 	if h.now != nil {
 		return min(h.now.X, most)
