@@ -137,8 +137,23 @@ func board(gs *gameengine.GameState, sc *tournament.Scenario, seed int64, second
 				}
 			}
 			slices.Sort(counters)
-			name := strings.TrimSuffix(p.Card.DisplayName(), " Token")
-			if p.IsToken() {
+			// The name the layers give it: a copy's or a transformed face's. A face-down permanent has none.
+			name := p.Card.DisplayName()
+			if ch.Name != "" {
+				name = ch.Name
+			}
+			// HexDek names a transforming card "Front // Back" on either face; Transformed says which is up.
+			if front, back, ok := strings.Cut(name, " // "); ok {
+				name = front
+				if p.Transformed {
+					name = back
+				}
+			}
+			if ch.FaceDown {
+				name = ""
+			}
+			name = strings.TrimSuffix(name, " Token")
+			if p.IsToken() && name != "" {
 				name = tokenName(name)
 			}
 			field = append(field, map[string]any{"name": name, "counters": "[" + strings.Join(counters, ", ") + "]", "token": p.IsToken(), "tapped": p.Tapped,
