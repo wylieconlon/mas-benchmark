@@ -316,8 +316,7 @@ func sharedWords(a, b string) (n int) {
 // ChooseResponse casts the script's next spell when it answers what is on top
 // of the stack. HexDek asks only the other seats, so nobody answers their own spell.
 func (h *scriptHat) ChooseResponse(gs *gameengine.GameState, seat int, top *gameengine.StackItem) *gameengine.StackItem {
-	a := h.next(seat, "cast")
-	if a == nil || a.InResponseTo == "" || top == nil {
+	if top == nil {
 		return nil
 	}
 	name := ""
@@ -325,6 +324,15 @@ func (h *scriptHat) ChooseResponse(gs *gameengine.GameState, seat int, top *game
 		name = top.Card.DisplayName()
 	} else if top.Source != nil && top.Source.Card != nil {
 		name = top.Source.Card.DisplayName()
+	}
+	// HexDek's responses are spells only: an ability activated in response is taken here, on top of what it answers.
+	if a := h.next(seat, "activate"); a != nil && a.InResponseTo != "" && sameCard(name, strings.TrimPrefix(a.InResponseTo, "trigger:")) {
+		h.do(a)
+		return nil
+	}
+	a := h.next(seat, "cast")
+	if a == nil || a.InResponseTo == "" {
+		return nil
 	}
 	if !sameCard(name, strings.TrimPrefix(a.InResponseTo, "trigger:")) {
 		return nil
