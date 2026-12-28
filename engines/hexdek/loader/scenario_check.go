@@ -422,7 +422,8 @@ func CheckScenario(gs *gameengine.GameState, sc *Scenario) (wrong []string, held
 	// HexDek casts before it activates abilities, so a spell after an ability waits for the second main phase.
 	phases := 0
 	takeTurnFrom(gs, func(gs *gameengine.GameState) {
-		if phases++; sc.CheckAt == "after_script" && lastTurn == 0 && (phases == 1 && !combat && len(todo) == 0 || phases == 2) {
+		// After main 1, after combat, or after main 2 when a step is still left for it.
+		if phases++; sc.CheckAt == "after_script" && lastTurn == 0 && (phases == 1 && !combat && len(todo) == 0 || phases == 2 && len(todo) == 0 || phases == 3) {
 			check()
 		}
 	}, true)
