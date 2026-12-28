@@ -635,6 +635,23 @@ func CanCastNow(gs *gameengine.GameState, sc *Scenario, seat int) []string {
 	return out
 }
 
+// CanCastFacts are the indexes of the scenario's can_cast facts.
+func CanCastFacts(sc *Scenario) []int {
+	var out []int
+	for k, f := range sc.Expect {
+		if f.Fact == "can_cast" {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// CanCastFact asks the k-th expected fact, a can_cast. It changes the board.
+func CanCastFact(gs *gameengine.GameState, sc *Scenario, k int) bool {
+	f := sc.Expect[k]
+	return canCast(gs, f.Seat, f.Card)
+}
+
 func canCast(gs *gameengine.GameState, seat int, name string) bool {
 	s := gs.Seats[seat]
 	tapAllManaSources(gs, s)
