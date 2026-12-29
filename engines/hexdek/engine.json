@@ -1,8 +1,8 @@
 {
  "name": "HexDek",
  "url": "https://github.com/hexdek-labs/HexDek",
- "commit": "96ab163b613d837d0400d8256e813ee6dea06ba8",
- "date": "2026-12-24",
+ "commit": "c927f9f74928af5501d37a9fa8dd8a504f2debc3",
+ "date": "2026-12-27",
  "language": "Go",
  "license": "MIT",
  "license of the files here": "Apache-2.0",

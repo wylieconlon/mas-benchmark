@@ -2,4 +2,4 @@
 import json, sys
 for r in json.load(open(sys.argv[1]))['rows']:
     ok=r['status']=='lowered_validated'
-    print(r['oracle_id'],'supported' if ok else r['status'],r.get('reason_code') or '',sep='\t')
+    print(r['oracle_id'],'ok' if ok else r['status'],r.get('reason_code') or '',sep='\t')

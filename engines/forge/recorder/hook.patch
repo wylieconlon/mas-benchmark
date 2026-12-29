@@ -1,0 +1,15 @@
+--- a/forge-game/src/main/java/forge/game/trigger/TriggerHandler.java
++++ b/forge-game/src/main/java/forge/game/trigger/TriggerHandler.java
+@@ -264,7 +264,12 @@
+         }
+     }
+ 
++    /** Recording only: told of everything a trigger could notice. */
++    public static java.util.function.BiConsumer<TriggerType, Map<AbilityKey, Object>> HOOK;
++    public static Game HOOK_GAME;
++
+     public final void runTrigger(final TriggerType mode, final Map<AbilityKey, Object> runParams, boolean holdTrigger) {
++        if (HOOK != null && game == HOOK_GAME) HOOK.accept(mode, runParams);
+         if (isTriggerSuppressed(mode)) {
+             return;
+         }

@@ -8,5 +8,5 @@ id mas > /dev/null 2>&1 || useradd -m mas
 : "${MAS_WORK:?}"
 mkdir -p "$MAS_WORK"
 [ -z "$MAS_CHOWN" ] || chown -R mas:mas "$MAS_CHOWN"
-exec unshare -n setpriv --reuid=mas --regid=mas --clear-groups env -i HOME="$(eval echo ~mas)" PATH="$PATH" LANG=C.UTF-8 \
+exec unshare -n sh -c 'python3 -I "$0"; exec "$@"' "$(dirname "$0")/lo.py" setpriv --reuid=mas --regid=mas --clear-groups env -i HOME="$(eval echo ~mas)" PATH="$PATH" LANG=C.UTF-8 \
   ${RUSTUP_HOME:+RUSTUP_HOME="$RUSTUP_HOME"} ${JAVA_HOME:+JAVA_HOME="$JAVA_HOME"} MAS_WORK="$MAS_WORK" MAS_INSIDE=1 "$@"

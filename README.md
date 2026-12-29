@@ -8,11 +8,17 @@ MAS stands for playing **M**agic **a**ccurately and **s**martly. It runs open so
 
 The engines and their players are the ones their authors released. Nothing in them was improved.
 
+## The boards
+
+[boards/](boards/) holds the 572 boards of the first two tests, in two JSON files that work without the rest of this repository. Copy them into your own engine's tests: [boards/README.md](boards/README.md) explains the format and has the version number.
+
+A board tests what a player is offered in a real game, not whether a function works. The engine has to list the move as legal, ask for its choices and carry it out.
+
 ## Results
 
-**[Read the results on Wylie Conlon's blog](https://www.manayard.com/blog/mtg-commander-engine-benchmark/).** They change when we measure again or test a newer version, so this page doesn't repeat them.
+**[Read the results on Wylie Conlon's blog](https://www.manayard.com/blog/mtg-commander-engine-benchmark/).** They are from December 26, 2026, and stay as they were measured. Our own programs got some of the results of seven engines wrong: [the corrections](results/2026-12-26/corrections/) list the right scores. We measure again every week, and every measurement is added to [results/](results/) with its date.
 
-[results/](results/) has the same scores made from the files in this repository, for every engine, setting, board and game. Read [what the numbers can't tell you](docs/method.md#limits) before you compare two engines.
+[results/](results/) shows every engine's score on every date, and each date has the scores of every engine, setting, board and game. A tag with the same date holds the programs that ran it. Read [what the numbers can't tell you](docs/method.md#limits) before you compare two engines.
 
 [Eighteen engines](results/README.md#overall) took all three tests. Nine more have no player we could test, or know too few of the cards. They took the rules test: [SA-engine](engines/sa-engine/), [mtg-sim](engines/mtg-sim/), [cantrip-rs](engines/cantrip/), [majik](engines/majik/), [jMagic](engines/jmagic/), [MTG Simulacrum](engines/sereilly/), [scutemob](engines/scutemob/), [Commander Simulator](engines/commander-sim/) and [radar/mtg](engines/radar/). [docs/history.md](docs/history.md) lists the 166 open source engines we found.
 
@@ -31,9 +37,9 @@ You need Python 3.10 or newer, git and Bash. Each engine's README says what else
 
 Nothing of an engine's code is in this repository. `get` downloads it from its author. It is other people's code: `MAS_SANDBOX=1` builds and runs it as its own user without network (Linux, as root). `JOBS=4` runs four at a time.
 
-These ten work that way: Aetherhub, baylee, commander-blitz, Commander Clash (no games), dirac, gorge, HexDek, Kitchen Table, RustyForge and Spellbook Table. For the others the README has the steps we took, and the folder has our code for them. We haven't run those again from this repository.
+This works for all eighteen engines that took the three tests, except that Commander Clash's games can't be recorded from here, and for the rules test of cantrip-rs, majik and SA-engine. The READMEs of the other six say which steps we took.
 
-To score the saved output of all engines again, without running any: `python3 score/all.py`.
+To score the saved output of the newest measurement again, without running an engine: `python3 score/all.py`.
 
 ## Add your engine
 
@@ -43,15 +49,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). You add one folder, and your results are
 
 | | |
 |---|---|
-| `boards/` | The boards of both tests, [explained here](docs/boards.md) |
+| `boards/` | [The boards of both tests](boards/) |
 | `decks/` | 27 Commander precons (bracket 2) and 55 tournament decks (bracket 5) |
 | `tables/` | The 160 tables of the full games |
-| `engines/` | For each engine: its version and license, how to run it, our loader and recorder, what it printed, what it got wrong |
+| `engines/` | For each engine: its version and license, how to run it, our loader and recorder, what it gets wrong |
 | `score/` | The scorer |
-| `results/` | [Every score](results/), made by `score/all.py` |
-| `docs/` | [The method and its limits](docs/method.md), [the boards](docs/boards.md), [what a loader prints](docs/output.md), [full games and the 18 mistakes](docs/games.md), [166 engines since 2003](docs/history.md) |
+| `results/` | [Every measurement by date](results/): what the engines printed, and the scores that `score/all.py` makes from it |
+| `docs/` | [The method and its limits](docs/method.md), [what a loader prints](docs/output.md), [full games and the 18 mistakes](docs/games.md), [166 engines since 2003](docs/history.md) |
 
-**Only 43 of the 160 full-game tables can be run by you.** The decks of brackets 3 and 4, and part of bracket 2, are lists that players keep on a deck site, and they aren't ours to publish. We ran those tables ourselves. `results/full-games.csv` has the score of every game, without the decks. `tables/all-160.json` holds a checksum of the private decks, so we can't change them unnoticed.
+**Only 43 of the 160 full-game tables can be run by you.** The decks of brackets 3 and 4, and part of bracket 2, are lists that players keep on a deck site, and they aren't ours to publish. We ran those tables ourselves. `full-games.csv` in each measurement has the score of every game, without the decks. `tables/all-160.json` holds a checksum of the private decks, so we can't change them unnoticed.
 
 ## License
 

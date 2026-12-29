@@ -1,0 +1,24 @@
+{
+ "name": "Deck Blitz",
+ "url": "https://github.com/shaggy806/deckblitz",
+ "commit": "61746091866bb73f58cf4c80cf054d3e14669f01",
+ "date": "2026-12-24",
+ "language": "TypeScript",
+ "license": "ISC in its package file, no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "one-second": {
+   "player": "tries moves",
+   "about": "Its site's own setting: it tries moves for up to 1 second a decision (`BUDGET=1000`)."
+  },
+  "tenth": {
+   "player": "tries moves",
+   "about": "The same with a tenth of a second (`BUDGET=100`)."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "Its older, simple player (`BOT=v1`)."
+  }
+ }
+}

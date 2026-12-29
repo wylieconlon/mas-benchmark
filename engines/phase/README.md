@@ -1,6 +1,6 @@
 # phase
 
-[phase-rs/phase](https://github.com/phase-rs/phase), Rust, version `7b2e7baa` (2026-12-20). License: MIT or Apache-2.0. The files in this folder are Apache-2.0.
+[phase-rs/phase](https://github.com/phase-rs/phase), Rust, version `d027dd9f` (2026-12-27). License: MIT or Apache-2.0. The files in this folder are Apache-2.0.
 
 A rules engine and browser game that reads the printed card text. About 4,200 of 32,735 cards are partly read by its own count.
 
@@ -16,21 +16,25 @@ A rules engine and browser game that reads the printed card text. About 4,200 of
 
 ## Run it
 
-There is no `engine.sh` for this engine. This is how we ran it. We haven't run it again from the files in this repository.
+Needs rustup, which installs the nightly Rust it asks for. Building takes about half an hour and 12 GB of memory.
 
-The build takes about 22 minutes and 12 GB of memory, with the nightly Rust version its own repository names. The program and its card file must come from the same day.
+```
+./mas get phase
+./mas build phase
+./mas rules phase
+./mas plays phase medium
+./mas games phase medium same-000
+./mas trace phase wheel        # one board with every question and answer
+```
 
-1. Copy `loader/scenario.rs` beside its command line programs and build it as one more program.
-2. To record games, copy `recorder/penalty.rs` beside `ai_commander.rs`. In that file open it before the first move (`penalty::Game::open(&state)`), hand it every batch of results (`observe(results)`) and close it after the last (`finish(&state)`). It is off unless `MAS_GAME=FILE` is set.
+The program and its card file have to come from the same version, so `build` makes both. We ran everything with exactly these commands on December 27, 2026: it's where the published output comes from.
 
 ## What it gets wrong on the rules boards
 
-- Of the 14 misses, 10 use cards its own file lists as not fully read.
-- Blood Moon doesn't turn off Urborg, Tomb of Yawgmoth.
-- Defense Grid taxes its controller on their own turn.
-- Notion Thief doesn't take every card of the opponents' Windfall.
-- It never becomes night, so werewolves never turn over.
-- Necromancy (two boards), Goblin Welder, Duplicant, Nine-Lives Familiar, Call the Coppercoats, Drana and Linvala, Planar Nexus, Forge of Heroes, and ending the turn before the end step.
+- It gets 12 of the 305 boards wrong. 10 of those use a card that its own card file marks as not fully read: Necromancy (two boards), Goblin Welder, Duplicant, Nine-Lives Familiar, Call the Coppercoats, Drana and Linvala, Planar Nexus, Forge of Heroes, and Obeka, Brute Chronologist, who should end the turn.
+- Notion Thief takes the cards of only one opponent's Windfall, not of all three.
+- It never becomes day when a daybound creature enters, so it never becomes night either and werewolves never turn over. Its code for that is written but nothing calls it.
+- The version of December 26 also got Blood Moon with Urborg, Tomb of Yawgmoth wrong, and Defense Grid on its controller's own turn. Both are right since.
 
 ## Know before you compare
 

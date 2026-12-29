@@ -28,6 +28,6 @@ for (const [i, t] of v.tables.entries()) {
   rec?.finish();
   const w = g?.winner, winner = end !== 'finished' || w == null ? null : typeof w === 'number' ? w : w.idx, seconds = Math.round((cpu() - t0) * 100) / 100;
   if (end === 'finished') reason = g.winReason ?? ''; if (end === 'time') reason = `${limit} CPU seconds`;
-  if (REC) writeFileSync(dest, gzipSync([{ e: 'game', engine: 'Spellbook Table', setting: 'look-ahead on', version: 'bd1e42d5', table: t.table, seed: 1000 + (t.index ?? i), players: t.seats.map((d, k) => ({ seat: k, commanders: v.decks[d].commanders })), cards_missing: missing }, ...rows, { e: 'end', end, winner, reason, seconds, ...(g?.roundLimit45 ? { round_limit: true } : {}) }].map((r) => JSON.stringify(r)).join('\n') + '\n'));
+  if (REC) writeFileSync(dest, gzipSync([{ e: 'game', engine: 'Spellbook Table', setting: 'look-ahead on', version: '08f8827f', table: t.table, seed: 1000 + (t.index ?? i), players: t.seats.map((d, k) => ({ seat: k, commanders: v.decks[d].commanders })), cards_missing: missing }, ...rows, { e: 'end', end, winner, reason, seconds, ...(g?.roundLimit45 ? { round_limit: true } : {}) }].map((r) => JSON.stringify(r)).join('\n') + '\n'));
   console.log(JSON.stringify({ table: t.table, end, winner_seat: winner, seconds, turns: g?.turn, steps: g?.steps, life: g?.players.map((p) => p.life), reason, missing, errors: g?.logEntries.map((e) => e.html).filter((x) => /Simulator error/.test(x)).slice(0, 2) }));
 }

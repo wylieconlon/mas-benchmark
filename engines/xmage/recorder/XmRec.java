@@ -413,7 +413,7 @@ public class XmRec {
         if (g.rec) {
             Gson js = new GsonBuilder().disableHtmlEscaping().serializeNulls().create(); Path tmp = out.resolve(table + ".part");
             try (Writer w = new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(tmp)), StandardCharsets.UTF_8)) {
-                JsonObject h = row("game", "engine", "XMage", "setting", "ComputerPlayer7 skill " + skill + ", " + skill * 3 + " s " + (Thinker.WALL ? "clock" : "processor") + " time a decision", "version", "ad21e25d", "table", table, "seed", seed, "players", players, "cards_missing", miss);
+                JsonObject h = row("game", "engine", "XMage", "setting", "ComputerPlayer7 skill " + skill + ", " + skill * 3 + " s " + (Thinker.WALL ? "clock" : "processor") + " time a decision", "version", "3be7f624", "table", table, "seed", seed, "players", players, "cards_missing", miss);
                 w.write(js.toJson(h) + "\n"); if (g.attack != null) g.attack = null; if (g.main != null && end.equals("finished")) g.rows.add(g.main);
                 for (JsonObject r : new ArrayList<>(g.rows)) w.write(js.toJson(r) + "\n");
                 JsonObject e = row("end", "end", end); e.add("winner", winner < 0 ? JsonNull.INSTANCE : new JsonPrimitive(winner)); put(e, "reason", reason); e.addProperty("seconds", sec); w.write(js.toJson(e) + "\n");

@@ -27,7 +27,7 @@ We ran the rules boards again with exactly these commands on December 26, 2026: 
 
 - Auras, library searches, "dies" triggers and most static effects are left out without a word.
 - With more than two players it refuses cards that say "opponent", "each player" or "controller".
-- 96 in all, listed in `results/rules.csv`.
+- 96 in all, listed in [rules.csv](../../results/2026-12-26/rules.csv).
 
 ## Know before you compare
 

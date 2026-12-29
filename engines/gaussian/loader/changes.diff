@@ -10,13 +10,17 @@
 +opt-level = 1
 --- a/crates/gx-bench/Cargo.toml
 +++ b/crates/gx-bench/Cargo.toml
-@@ -50,6 +50,10 @@
+@@ -50,6 +50,14 @@
  name = "revisit_rate"
  path = "examples/revisit_rate.rs"
  
 +[[example]]
-+name = "kitgames"
-+path = "examples/kitgames.rs"
++name = "kitplay"
++path = "examples/kitplay.rs"
++
++[[example]]
++name = "kitrec"
++path = "examples/kitrec.rs"
 +
  [dependencies]
  gx-core = { path = "../gx-core" }

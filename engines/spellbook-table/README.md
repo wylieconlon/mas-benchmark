@@ -1,6 +1,6 @@
 # Spellbook Table
 
-[Donvenneas/spellbook-table](https://github.com/Donvenneas/spellbook-table), JavaScript, version `bd1e42d5` (2026-12-05). License: no license file. The files in this folder are Apache-2.0.
+[Donvenneas/spellbook-table](https://github.com/Donvenneas/spellbook-table), JavaScript, version `08f8827f` (2026-12-25). License: no license file. The files in this folder are Apache-2.0.
 
 It reads each card's printed text when a deck is loaded, and says which text it couldn't read. It reads 3,404 of 5,051 cards in full.
 
@@ -26,16 +26,17 @@ Needs Node 22. There is nothing to build.
 ./mas trace spellbook-table wheel        # one board with every question and answer
 ```
 
-We ran the rules boards again with exactly these commands on December 26, 2026: every board gave the result we publish.
+We ran everything with exactly these commands on December 27, 2026: it's where that day's output comes from.
 
 ## What it gets wrong on the rules boards
 
-- "One or more" triggers happen once for each creature.
+- "One or more" triggers happen once, also when creatures hit two players.
 - Spells with two targets take one.
-- Lightning Greaves gives no shroud, and Juggernaut can't be blocked at all.
+- Juggernaut can't be blocked at all.
 - A kicked Rite of Replication makes nothing.
-- A returned card doesn't come back when its keeper leaves the game.
-- 49 in all, listed in `results/rules.csv`.
+- A creature that a player took doesn't go back when that player leaves the game.
+- A card under Oblivion Ring comes back when the player with the ring leaves the game.
+- 32 in all, listed in [rules.csv](../../results/2026-12-27/rules.csv).
 
 ## Know before you compare
 

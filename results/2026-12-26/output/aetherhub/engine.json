@@ -1,0 +1,20 @@
+{
+ "name": "Aetherhub",
+ "url": "https://github.com/DorkSoul/Aetherhub",
+ "commit": "cccaad3b5c89dd7019e050afa987352268d07a18",
+ "date": "2026-12-06",
+ "language": "Rust",
+ "license": "GPL-3.0-or-later",
+ "license of the files here": "GPL-3.0-or-later",
+ "cards from": "the printed text",
+ "settings": {
+  "hard": {
+   "player": "tries moves",
+   "about": "Its Hard level: 600 milliseconds a decision."
+  },
+  "easy": {
+   "player": "tries moves",
+   "about": "Its Easy level: 40 milliseconds. It also slips on purpose: in 3 of 10 choices it takes one of its three best moves at random."
+  }
+ }
+}

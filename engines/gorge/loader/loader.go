@@ -881,6 +881,13 @@ func (s *script) act() []int {
 			s.todo = s.todo[1:]
 			continue
 		}
+		if n.Do == "cast" && n.Response == "" { // making the mana sets off a trigger (Forbidden Orchard): that resolves first, and the mana stays
+			c := e.Clone()
+			if s.tap(c, cost, 0, false) && len(c.G.Stack) > 0 {
+				s.e = c
+				return s.act()
+			}
+		}
 		t := fmt.Sprintf("not offered: %s %s (score %d)", n.Do, n.Card, score)
 		if len(s.notes) == 0 || s.notes[len(s.notes)-1] != t {
 			s.notes = append(s.notes, t)

@@ -1,0 +1,11 @@
+{
+ "name": "SA-engine",
+ "url": "https://github.com/smallchao/SA-engine",
+ "commit": "420728f225418a04d36f5698add832b3eeccd939",
+ "date": "2026-12-26",
+ "language": "Rust",
+ "license": "MIT or Apache-2.0",
+ "license of the files here": "Apache-2.0",
+ "cards from": "Forge's card files",
+ "settings": {}
+}

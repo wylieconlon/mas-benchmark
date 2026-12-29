@@ -1,0 +1,44 @@
+diff --git a/crates/phase-ai/src/bin/ai_commander.rs b/crates/phase-ai/src/bin/ai_commander.rs
+index c8bc88c37..4ff006d11 100644
+--- a/crates/phase-ai/src/bin/ai_commander.rs
++++ b/crates/phase-ai/src/bin/ai_commander.rs
+@@ -83,6 +83,10 @@ use phase_ai::pod::{
+ use rand::rngs::StdRng;
+ use rand::SeedableRng;
+ 
++// Benchmark recorder: writes down what happens when MAS_GAME names a file.
++#[path = "../recorder/penalty.rs"]
++mod penalty;
++
+ const DEFAULT_ACTION_CAP: usize = 200_000;
+ 
+ /// Seat count when `--players` is absent: the four-seat table this binary
+@@ -1025,6 +1029,7 @@ fn play_one_game(context: &GameRunContext<'_>, seed: u64, difficulty: AiDifficul
+     // by the helper for the duration of the call). It reads the observer's
+     // `state` arg (post-batch) and `total_before` (the PRE-batch running total,
+     // which the turn line and ELIMINATED lines both printed before).
++    let mut recorder = penalty::Game::open(&state);
+     let driver_outcome = run_driver_loop(
+         &mut state,
+         &ai_players,
+@@ -1033,6 +1038,9 @@ fn play_one_game(context: &GameRunContext<'_>, seed: u64, difficulty: AiDifficul
+         &ai_session,
+         action_cap,
+         &mut |results, state, total_before| {
++            if let Some(game) = recorder.as_mut() {
++                game.observe(results);
++            }
+             if dump_log_path.is_some() {
+                 for r in &mut *results {
+                     game_log.extend(std::mem::take(&mut r.log_entries));
+@@ -1086,6 +1094,10 @@ fn play_one_game(context: &GameRunContext<'_>, seed: u64, difficulty: AiDifficul
+         },
+     );
+ 
++    if let Some(game) = recorder {
++        game.finish(&state);
++    }
++
+     let total_actions = driver_outcome.total_actions;
+     let aborted = matches!(&driver_outcome.exit, DriverExit::CapReached);
+     // phase#6080: the reason the driver broke early (one of the batch break

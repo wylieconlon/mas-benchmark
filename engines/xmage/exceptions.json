@@ -106,5 +106,8 @@
   "landcycling",
   "multikicker",
   "delirium"
- ]
+ ],
+ "right, checked by hand": {
+  "trinisphere-free": "It lists Deadly Rollick as castable under Trinisphere, but refuses it when it is really cast."
+ }
 }

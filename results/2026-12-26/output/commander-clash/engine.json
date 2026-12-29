@@ -1,0 +1,16 @@
+{
+ "name": "Commander Clash",
+ "url": "https://github.com/zenith505/commander_clash",
+ "commit": "f8eb839dd120d652a1ae1a930613151601759ce7",
+ "date": "2026-11-25",
+ "language": "TypeScript",
+ "license": "no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "default": {
+   "player": "written rules",
+   "about": "Its own player: written rules, and a few choices tried on a copy."
+  }
+ }
+}

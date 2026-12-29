@@ -1,0 +1,16 @@
+{
+ "name": "commander-blitz",
+ "url": "https://github.com/TylerGauntlett/commander-blitz",
+ "commit": "c3a1ffb81a8a3b6d249947fbeb8fd85213b7141d",
+ "date": "2026-12-10",
+ "language": "Python",
+ "license": "MIT",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "default": {
+   "player": "written rules",
+   "about": "Its player `heuristic`: written rules."
+  }
+ }
+}

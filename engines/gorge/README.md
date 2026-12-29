@@ -26,7 +26,6 @@ We ran the rules boards again with exactly these commands on December 26, 2026: 
 
 ## What it gets wrong on the rules boards
 
-- `forbidden-orchard`: Forbidden Orchard in a sorcery's cost.
 - `mana-drain`: the mana comes in the wrong main phase.
 - `nexus-tower`: Planar Nexus doesn't count as the other two Urza lands.
 - `phase-out`: Exsanguinate against Teferi's Protection.

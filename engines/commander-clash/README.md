@@ -29,7 +29,6 @@ We ran the rules boards again with exactly these commands on December 26, 2026: 
 
 ## What it gets wrong on the rules boards
 
-- `multikicker`: Everflowing Chalice's mana can't be used after kicking it more than once.
 - `fetch-shock`, `crop-rotation`: a shock land found by a search enters tapped, with no choice to pay 2 life.
 - `light-out`: the card under Banishing Light doesn't come back when its owner leaves the game.
 

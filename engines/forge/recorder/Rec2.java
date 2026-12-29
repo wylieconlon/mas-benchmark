@@ -211,11 +211,11 @@ public class Rec2 {
             }
         });
     }
-    String finish(String table, String seed, String end, Integer winner, String setting) {
+    String finish(String table, String seed, String end, Integer winner, Double seconds, String setting) {
         busy = false; safe(() -> { losers(); flush(); }); TriggerHandler.HOOK = null;
         List<Object> pl = new ArrayList<>(); for (Player p : ps) pl.add(row("seat", seat(p), "commanders", names(p.getCommanders())));
-        rows.add(0, row("e", "game", "engine", "Forge", "setting", setting, "version", "16a4481b", "table", table, "seed", Integer.parseInt(seed), "players", pl));
-        Map<String, Object> z = new LinkedHashMap<>(); z.put("e", "end"); z.put("end", end); z.put("winner", winner); if (errors > 0) { z.put("recorder_errors", errors); z.put("first_error", firstError); } rows.add(z);
+        rows.add(0, row("e", "game", "engine", "Forge", "setting", setting, "version", "3b6f7dec", "table", table, "seed", Integer.parseInt(seed), "players", pl));
+        Map<String, Object> z = new LinkedHashMap<>(); z.put("e", "end"); z.put("end", end); z.put("winner", winner); z.put("seconds", seconds); if (errors > 0) { z.put("recorder_errors", errors); z.put("first_error", firstError); } rows.add(z);
         return rows.stream().map(Rec2::json).collect(Collectors.joining("\n")) + "\n";
     }
 }

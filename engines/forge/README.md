@@ -1,6 +1,6 @@
 # Forge
 
-[Card-Forge/forge](https://github.com/Card-Forge/forge), Java, version `16a4481b` (2026-12-24). License: GPL-3.0. The files in this folder are GPL-3.0-or-later.
+[Card-Forge/forge](https://github.com/Card-Forge/forge), Java, version `3b6f7dec` (2026-12-27). License: GPL-3.0. The files in this folder are GPL-3.0-or-later.
 
 A Magic game with computer opponents, started in 2007. People write one script per card. It knows all 4,983 cards of our decks.
 
@@ -15,14 +15,23 @@ A Magic game with computer opponents, started in 2007. People write one script p
 
 ## Run it
 
-There is no `engine.sh` for this engine. This is how we ran it. We haven't run it again from the files in this repository.
+Needs Java 17 or newer and Maven.
 
-1. Build Forge with Maven, with tests and checkstyle off, and keep its `forge-gui/res` folder beside the jar.
-2. Compile `loader/FgScenario.java` against the jar. `loader/FgScript.java` runs our boards through Forge's own puzzle files, and `loader/to_forge.py` writes those files.
-3. `FgScenario` takes the boards file, `rules` or the number of tries, and prints the lines of [docs/output.md](../../docs/output.md).
-4. Games: `recorder/mk.py TABLES.json DIR` writes the decks and a job list, and `recorder/MasGame.java` plays them with `Rec2.java` and the classes in `recorder/forge/` writing down what happens.
+```
+./mas get forge
+./mas build forge
+./mas rules forge
+./mas plays forge desktop
+./mas games forge desktop same-000
+./mas trace forge wheel        # one board with every question and answer
+```
+
+`loader/to_forge.py` writes our boards as Forge's own puzzle files. We ran everything with exactly these commands on December 27, 2026: it's where the published output comes from.
+
+## Its full games of December 26
+
+Our deck files named two-sided cards with both names, and Forge put a blank card in the deck for those, in 154 of the 160 games. The decks are right since December 28, and a deck with a blank card now stops the game with an error. [The corrected results](../../results/2026-12-26/corrections/README.md) are about the same.
 
 ## What it gets wrong on the rules boards
 
-- `krrik`: with no land that can make mana, its player doesn't see that it can pay with life alone.
-- One board of the first set follows the rules but aims at another opponent than the script asked for. It counts as wrong, because the script wasn't followed.
+It gets all 305 right.

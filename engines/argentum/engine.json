@@ -1,8 +1,8 @@
 {
  "name": "argentum",
  "url": "https://github.com/wingedsheep/argentum-engine",
- "commit": "b9f544670042f052e0c2798c7e88216e8926c60d",
- "date": "2026-12-25",
+ "commit": "9043cd1072328d1a6bbb562e8886700567532465",
+ "date": "2026-12-27",
  "language": "Kotlin",
  "license": "MIT",
  "license of the files here": "Apache-2.0",

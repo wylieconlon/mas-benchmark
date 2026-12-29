@@ -57,6 +57,17 @@ A mistake counts once for a card or a turn. The exceptions are part of the rule.
 | `held_answer` | It could cast a counterspell when an opponent's spell was cast, didn't, and that spell won the game or knocked it out that turn. |
 | `left_open` | It attacked on its own turn although an opponent already had enough power in play to kill it, and that opponent killed it in combat before its next turn. The attackers could have stayed home and blocked enough damage. Not counted when its attack killed somebody, or when `no_block` counts the same death. |
 
+## Avoidable knock-outs
+
+Three of the 18 mistakes knock their own player out: `no_block`, `left_open` and `self_kill`. From the measurement of January 2, 2027 on, they are half of the full games score:
+
+- Of all the players knocked out in an engine's 160 games, how many made one of these three mistakes in that game? That percent is the avoidable knock-outs.
+- The full games score is the average of the percent of games finished and 100 minus the avoidable knock-outs. It is 0 when fewer than 5% of the games finish.
+
+`results/DATE/knock-outs.csv` has both counts for every game. Each one can be looked up in the recording: `score/games.py --plays` names the table, the turn, the player and the rule.
+
+It doesn't see a player who loses slowly because of weak plays, or a game that a better player would have won. The December 2026 measurements subtract all 18 mistakes for 100 turns from the percent finished, and their scores stay as they are.
+
 ## What the count can't do
 
 - **It doesn't rank the players.** Deck Blitz makes about as many of these mistakes with and without trying moves, and trying moves gets far more decision boards right. The simpler player casts and attacks with everything it can, and the rules can't see that it does so without a plan.

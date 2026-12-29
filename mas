@@ -22,17 +22,19 @@ if [ "$1" = cards ]; then exec python3 "$ROOT/tools/get_cards.py" "${@:2}"; fi
 export ROOT ENGINE=$2 HERE=$ROOT/engines/$2
 [ -f "$HERE/engine.sh" ] || { echo "engines/$ENGINE/engine.sh doesn't exist. Its README says how we ran it."; exit 1; }
 if [ -n "$MAS_SANDBOX" ] && [ "$1" != get ] && [ -z "$MAS_INSIDE" ]; then
-  exec env MAS_CHOWN="$MAS_WORK/$ENGINE" "$ROOT/tools/sandbox.sh" JOBS="${JOBS:-}" SECONDS_A_GAME="${SECONDS_A_GAME:-}" "$ROOT/mas" "$@"
+  exec env MAS_CHOWN="$MAS_WORK/$ENGINE" "$ROOT/tools/sandbox.sh" JOBS="${JOBS:-}" SECONDS_A_GAME="${SECONDS_A_GAME:-}" MAS_TABLES="${MAS_TABLES:-}" "$ROOT/mas" "$@"
 fi
+if [ "$1" != get ] && [ "$(id -u)" = 0 ]; then echo "The engines are other people's code: don't run them as root. Set MAS_SANDBOX=1."; exit 1; fi
 export SRC=$MAS_WORK/$ENGINE/src OUT=$MAS_WORK/$ENGINE/output CARDS=$MAS_WORK/cards.json
-export RULES=$ROOT/boards/rules.json PLAYS=$MAS_WORK/$ENGINE/plays.json TABLES=$ROOT/tables/tables.json
+export RULES=$ROOT/boards/rules.json PLAYS=$MAS_WORK/$ENGINE/plays.json TABLES=${MAS_TABLES:-$ROOT/tables/tables.json}
 JOBS=${JOBS:-1} LIMIT=${SECONDS_A_GAME:-300}
 mkdir -p "$SRC" "$OUT"
 
 # clone URL COMMIT: the engine at the tested version, in $SRC
 clone() {
   [ -d "$SRC/.git" ] || git clone -q "$1" "$SRC"
-  git -c safe.directory="$SRC" -C "$SRC" checkout -q "$2"
+  git -c safe.directory="$SRC" -C "$SRC" cat-file -e "$2^{commit}" 2> /dev/null || git -c safe.directory="$SRC" -C "$SRC" fetch -q origin "$2"
+  git -c safe.directory="$SRC" -C "$SRC" checkout -qf "$2"
 }
 # parts COMMAND...: runs COMMAND with "PART OF" added at the end, JOBS at a time, and prints it all
 parts() {
@@ -43,34 +45,56 @@ parts() {
   for k in $(seq 0 $((JOBS - 1))); do cat "$tmp/$k"; done
   rm -r "$tmp"
 }
+# one_table OUTDIR COMMAND TABLE: some engines never come out of one decision, and then nobody looks at the time limit.
+# Others take all the memory there is: engine.sh sets MEMORY_GB for those.
+one_table() {
+  local start=$SECONDS
+  (ulimit -t $((LIMIT * 2 + 120)); [ -z "${MEMORY_GB:-}" ] || ulimit -v $((MEMORY_GB * 1048576)); "$2" "$3") || true
+  ls "$1/$3".* > /dev/null 2>&1 && return
+  local end=time took=$((SECONDS - start)) why="it never came out of one decision"
+  if [ $took -ge "$LIMIT" ]; then took=$LIMIT
+  elif grep -qs "memory allocation of" "$OUT/raw/$3.txt"; then end="engine error: out of memory" why="it wanted more than $MEMORY_GB GB"
+  else echo "PROBLEM $3: no game was written" >&2; return; fi
+  printf '%s\n' "{\"e\":\"game\",\"engine\":\"$ENGINE\",\"table\":\"$3\",\"players\":[]}" \
+    "{\"e\":\"end\",\"end\":\"$end\",\"winner\":null,\"seconds\":$took,\"why\":\"$why\"}" | gzip -9n > "$1/$3.jsonl.gz"
+}
 # each_table OUTDIR COMMAND [TABLE...]: runs COMMAND with one table's name, JOBS at a time, for the tables given or all of
 # them; tables that already have a file in OUTDIR are skipped
 each_table() {
   local out=$1 command=$2 t; shift 2
   [ $# -gt 0 ] || set -- $(python3 -c 'import json, sys; [print(t["table"]) for t in json.load(open(sys.argv[1]))["tables"]]' "$TABLES")
   for t in "$@"; do
-    ls "$out/$t".* > /dev/null 2>&1 || "$command" "$t" &
+    ls "$out/$t".* > /dev/null 2>&1 || one_table "$out" "$command" "$t" &
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
   done; wait
 }
+# save FILE: a run that stops halfway leaves FILE as it was, so an empty or half result never looks finished
+save() { gzip -9n > "$1.part"; [ "$(zcat "$1.part" | grep -ac '^BOARD')" -gt 0 ] || { echo "It printed no board: $1.part"; return 1; }; }
 . "$HERE/engine.sh"
 
 case $1 in
   get) get ;;
   build) build ;;
   rules)
-    rules | gzip -9n > "$OUT/rules.txt.gz"
+    rules | save "$OUT/rules.txt.gz"
+    mv "$OUT/rules.txt.gz.part" "$OUT/rules.txt.gz"
     python3 "$ROOT/score/boards.py" rules "$OUT/rules.txt.gz" ;;
   plays)
     [ -n "$3" ] || { echo "Settings: $SETTINGS"; exit 1; }
-    python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS" "$4"
-    plays "$3" | gzip -9n > "$OUT/plays-$3${4:+-$4}.txt.gz"
+    endless=$(python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS" "$4")
+    { plays "$3"
+      for board in $endless; do
+        python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS" "$board" > /dev/null
+        (ulimit -t 900; plays "$3") || true
+      done; } | save "$OUT/plays-$3${4:+-$4}.txt.gz"
+    mv "$OUT/plays-$3${4:+-$4}.txt.gz.part" "$OUT/plays-$3${4:+-$4}.txt.gz"
     python3 "$ROOT/score/boards.py" plays "$OUT/plays-$3${4:+-$4}.txt.gz" ;;
   games)
     [ -n "$3" ] || { echo "Settings: $SETTINGS"; exit 1; }
+    python3 "$ROOT/tools/get_cards.py" --check "$TABLES"
     mkdir -p "$OUT/games-$3"
     games "$3" "$OUT/games-$3" "${@:4}"
     python3 "$ROOT/score/games.py" "$OUT/games-$3" ;;
-  trace) python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS"; trace "$3" "$4" ;;
+  trace) python3 "$ROOT/tools/pick_boards.py" "$ENGINE" "$PLAYS" ${4:+"$3"}; trace "$3" "$4" ;;
   *) usage ;;
 esac

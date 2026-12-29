@@ -1,0 +1,11 @@
+{
+ "name": "cantrip-rs",
+ "url": "https://github.com/cantrip-rs/cantrip-rs",
+ "commit": "79e0fcd5668ec0ec54d1571f4d974cac7985e96a",
+ "date": "2026-12-24",
+ "language": "Rust",
+ "license": "public domain",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people",
+ "settings": {}
+}

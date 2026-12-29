@@ -168,7 +168,8 @@ public class XmBoards {
                     if (f != null && can.contains(f)) { u = f; sc.targets.remove(0); }
                 }
                 List<String> words = sc.words(); if (sc.rules) { String m = String.valueOf(t.getMessage(game)).toLowerCase(); words.sort(Comparator.comparing(w -> !m.contains(w.split(" ")[0]))); } // "put X onto the battlefield" answers "Select a card to put on the battlefield"
-                if (u == null) for (String w : words) if (u == null) for (UUID c : can) {
+                if (u == null) for (String said : words) if (u == null) for (UUID c : can) {
+                    String w = said.substring(said.indexOf(" targets ") + 1); // "seat 1 targets seat 0" names seat 0
                     String n = called(c, game).toLowerCase(), s = n.split(",")[0]; Player p = game.getPlayer(c);
                     if (p != null ? w.contains("seat " + sc.g.seats.indexOf(p)) : n.length() > 2 && (w.contains(n) || s.length() > 3 && w.contains(s))) { u = c; break; }
                 }

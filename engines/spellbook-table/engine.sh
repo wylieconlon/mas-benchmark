@@ -1,8 +1,8 @@
-# Spellbook Table bd1e42d5 (Node 22). ./mas gives the functions their folders; see README.md.
+# Spellbook Table 08f8827f (Node 22). ./mas gives the functions their folders; see README.md.
 SETTINGS='look-ahead written-rules'
 export SRC CARDS
 
-get() { clone https://github.com/Donvenneas/spellbook-table.git bd1e42d539b08d019a77e3a5440fced216e052a2; }
+get() { clone https://github.com/Donvenneas/spellbook-table.git 08f8827ff77f1ca634da85844df51b05045b2043; }
 build() { :; }   # nothing to build: the loader imports the engine's own files
 rules() { node "$HERE/loader/kit.mjs" "$RULES" rules; }
 player() { [ "$1" = written-rules ] && echo strong || echo expert; }

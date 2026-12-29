@@ -1,8 +1,8 @@
 {
  "name": "Deck Blitz",
  "url": "https://github.com/shaggy806/deckblitz",
- "commit": "61746091866bb73f58cf4c80cf054d3e14669f01",
- "date": "2026-12-24",
+ "commit": "861bac25c2ec13da0c89702cb5eb9f1754deae3f",
+ "date": "2026-12-25",
  "language": "TypeScript",
  "license": "ISC in its package file, no license file",
  "license of the files here": "Apache-2.0",

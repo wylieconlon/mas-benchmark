@@ -1,0 +1,20 @@
+{
+ "name": "gaussian",
+ "url": "https://github.com/mtg-by-numbers/gaussian",
+ "commit": "169db1a2c8b27360dc87c082cf607339841d31fd",
+ "date": "2026-12-27",
+ "language": "Rust",
+ "license": "Apache-2.0",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "Its search with the default 100 tries a decision (`SEARCH=100`)."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "Its player `hbot`."
+  }
+ }
+}

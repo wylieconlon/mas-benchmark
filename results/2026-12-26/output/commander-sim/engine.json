@@ -1,0 +1,11 @@
+{
+ "name": "Commander Simulator",
+ "url": "https://github.com/inlandempire-hub/commander-sim",
+ "commit": "de2e5ea1b15676945223744fd1dad2b1c95bdbab",
+ "date": "2026-08-30",
+ "language": "TypeScript",
+ "license": "no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people",
+ "settings": {}
+}

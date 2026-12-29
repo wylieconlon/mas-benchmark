@@ -36,7 +36,7 @@ def conv(rows,setting):
     for at,r in enumerate(rows):
         prev=rows[at-1] if at else None
         k=r['k']; r={a:b for a,b in r.items() if a!='k'}
-        if k=='game': out.append({'e':'game','engine':'ironsmith','setting':setting,'version':'1128f87',**r})
+        if k=='game': out.append({'e':'game','engine':'ironsmith','setting':setting,'version':'272a931',**r})
         elif k=='turn':
             main=None; hurt={}; out.append({'e':'turn',**r})
         elif k=='land': out.append({'e':'land',**r})

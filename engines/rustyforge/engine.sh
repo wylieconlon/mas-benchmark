@@ -1,12 +1,13 @@
-# RustyForge 2ffd09a6 (Rust 1.97 or newer). ./mas gives the functions their folders; see README.md.
+# RustyForge e2dcc19d (Rust 1.97 or newer). ./mas gives the functions their folders; see README.md.
 SETTINGS='look-ahead one-step'
 FORGE=https://github.com/Card-Forge/forge.git   # RustyForge reads its cards from Forge's card files (GPL-3.0)
 FORGE_REF=ccca3910
 export CARGO_HOME=$MAS_WORK/$ENGINE/cargo
+MEMORY_GB=6   # a game needs half a GB, but same-013 went past 10
 RES=$MAS_WORK/$ENGINE/forge/forge-gui/res
 
 get() {
-  clone https://github.com/rgthigpen/rustyforge.git 2ffd09a6cd3f75211fa2011b594abd66090413d7
+  clone https://github.com/rgthigpen/rustyforge.git e2dcc19df16278bb500233daa8c1dac3a4f3196b
   (cd "$SRC" && cargo fetch --locked)
   [ -d "$RES" ] && return
   git clone -q --filter=blob:none --no-checkout --sparse "$FORGE" "$MAS_WORK/$ENGINE/forge"
@@ -28,7 +29,7 @@ games() {   # games SETTING OUTDIR TABLE...
   local setting=$1 out=$2; shift 2; mkdir -p "$OUT/raw"
   one() {
     loader "$TABLES" games "$(player "$setting")" 0 1 "$LIMIT" "$OUT/raw" "$1" > "$OUT/raw/$1.txt" 2>&1
-    python3 -I "$HERE/recorder/convert.py" rustyforge "$setting" 2ffd09a "$out" "$OUT/raw/$1.jsonl"
+    python3 -I "$HERE/recorder/convert.py" rustyforge "$setting" e2dcc19 "$out" "$OUT/raw/$1.jsonl"
   }
   each_table "$out" one "$@"
 }

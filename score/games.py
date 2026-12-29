@@ -2,7 +2,8 @@
 
     python3 score/games.py FOLDER...          one summary for each folder of recorded games (TABLE.jsonl.gz)
     python3 score/games.py --plays FILE...    the same for single files, and every mistake with its turn
-    python3 score/games.py --save NAME        puts the games in engines/NAME/output/games-SETTING/ into results/full-games.csv
+    python3 score/games.py --save DATE NAME   puts the games in results/DATE/output/NAME/games-SETTING/ into results/DATE/full-games.csv
+                                              and results/DATE/knock-outs.csv
 
 docs/games.md has the format of a recorded game and the 18 rules. A field that an engine never records switches off the
 rules that need it: they read "not recorded" and never 0. The cards' printed texts come from work/oracle.json (./mas cards).
@@ -15,7 +16,7 @@ import os
 import sys
 
 import mistakes
-from mistakes import RULES
+from mistakes import AVOIDABLE, RULES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # event -> field -> the rules that need it
@@ -103,11 +104,21 @@ def table_rows(engine, setting, games):
     return rows
 
 
-def save(engine, rows):
-    """Replaces the engine's rows in results/full-games.csv, or every row when engine is None."""
-    path = os.path.join(ROOT, 'results', 'full-games.csv')
+def knock_out_rows(engine, setting, games):
+    """One row of results/DATE/knock-outs.csv for each game: how many players were knocked out, and how many of them could have avoided it."""
+    missing, rows = not_recorded(games), []
+    for g in games:
+        out = {seat for t in g.turns for seat in t['lost']}
+        own = {m['seat'] for m in g.found if m['rule'] in AVOIDABLE}
+        rows.append([engine, setting, g.head['table'], len(out), '' if missing.keys() & set(AVOIDABLE) else len(out & own)])
+    return rows
+
+
+def save(date, engine, rows, name='full-games.csv'):
+    """Replaces the engine's rows in a table of results/DATE."""
+    path = os.path.join(ROOT, 'results', date, name)
     head, *old = csv.reader(open(path, newline=''))
-    kept = [r for r in old if engine and r[0] != engine]
+    kept = [r for r in old if r[0] != engine]
     with open(path, 'w', newline='') as f:
         csv.writer(f, lineterminator='\n').writerows([head, *sorted(kept + [[str(v) for v in r] for r in rows])])
 
@@ -127,12 +138,15 @@ def main(args):
         sys.exit('Run ./mas cards first.')
     mistakes.read_cards(cards)
     if args[0] == '--save':
-        rows = []
-        for folder in glob.glob(os.path.join(ROOT, 'engines', args[1], 'output', 'games-*')):
+        rows, knocked_out, (date, engine) = [], [], args[1:]
+        for folder in glob.glob(os.path.join(ROOT, 'results', date, 'output', engine, 'games-*')):
             games, unreadable = read(glob.glob(os.path.join(folder, '*.jsonl.gz')))
-            rows += table_rows(args[1], os.path.basename(folder)[len('games-'):], games)
+            setting = os.path.basename(folder)[len('games-'):]
+            rows += table_rows(engine, setting, games)
+            knocked_out += knock_out_rows(engine, setting, games)
             print(*(f'PROBLEM {folder}: {line}' for line in unreadable), sep='\n')
-        save(args[1], rows)
+        save(date, engine, rows)
+        save(date, engine, knocked_out, 'knock-outs.csv')
         print(len(rows), 'games saved. Now run python3 score/all.py')
     elif args[0] == '--plays':
         s = summary(args[1:])
