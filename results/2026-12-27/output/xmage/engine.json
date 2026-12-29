@@ -1,0 +1,16 @@
+{
+ "name": "XMage",
+ "url": "https://github.com/magefree/mage",
+ "commit": "3be7f624c3b3154d96cc4ba8433f24c8c4cf835e",
+ "date": "2026-12-27",
+ "language": "Java",
+ "license": "MIT",
+ "license of the files here": "Apache-2.0",
+ "cards from": "people",
+ "settings": {
+  "skill-2": {
+   "player": "tries moves",
+   "about": "Its own computer player (`ComputerPlayer7`) at skill 2, the default."
+  }
+ }
+}

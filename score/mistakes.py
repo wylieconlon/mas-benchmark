@@ -11,6 +11,7 @@ import re
 
 RULES = ['own_target', 'self_kill', 'own_wipe', 'cannot_die', 'x_zero', 'extra_combat', 'fog', 'loop', 'no_land',
          'idle', 'discard', 'never_equips', 'missed_kill', 'no_block', 'overkill', 'bad_attack', 'held_answer', 'left_open']
+AVOIDABLE = ('no_block', 'left_open', 'self_kill')    # the mistakes that knock their own player out
 I = re.IGNORECASE
 CARDS = {}    # name -> [mana cost, mana value, type, text]
 

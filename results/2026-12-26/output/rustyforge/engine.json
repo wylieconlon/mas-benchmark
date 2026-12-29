@@ -1,0 +1,20 @@
+{
+ "name": "RustyForge",
+ "url": "https://github.com/rgthigpen/rustyforge",
+ "commit": "2ffd09a6cd3f75211fa2011b594abd66090413d7",
+ "date": "2026-12-25",
+ "language": "Rust",
+ "license": "GPL-3.0-or-later",
+ "license of the files here": "GPL-3.0-or-later",
+ "cards from": "Forge's card files",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "As released: it plays its best moves out on copies of the game."
+  },
+  "one-step": {
+   "player": "one step",
+   "about": "Without the play-outs. It still tries each move one step on a copy."
+  }
+ }
+}

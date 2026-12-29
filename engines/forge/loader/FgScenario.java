@@ -53,11 +53,6 @@ public class FgScenario {
         try {
             match.startGame(game, () -> {
                 st.applyToGame(game);
-                if (id.startsWith("hand-")) { // an opening hand: does Forge's own player keep it?
-                    Player p = game.getRegisteredPlayers().get(0);
-                    System.out.println("HAND\t" + id + "\t" + seed + "\t" + (p.getController().mulliganKeepHand(p, 0) ? "keep" : "mulligan"));
-                    throw new Stop();
-                }
                 PhaseHandler ph = game.getPhaseHandler();
                 try {
                     java.lang.reflect.Field g = PhaseHandler.class.getDeclaredField("givePriorityToPlayer");

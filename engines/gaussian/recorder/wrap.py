@@ -5,7 +5,7 @@ a=last(f'{played}/{t}.res'); b=last(f'{replayed}/{t}.res')
 diff={k:(a[k],b.get(k)) for k in ('end','decisions','casts','turns','life','winners') if a[k]!=b.get(k)}
 if diff or b['left']: sys.exit(f'{t}: replay differs {diff} left {b["left"]}')
 T=next(x for x in json.load(open(tables))['tables'] if x['table']==t); n=T.get('index',int(t.split('-')[1]))
-game=dict(e='game',engine='gaussian',setting='look-ahead, 100 tries',version='d49e9c36a',kind=a['kind'],table=t,seed=1000+n,
+game=dict(e='game',engine='gaussian',setting='look-ahead, 100 tries',version='169db1a2c',kind=a['kind'],table=t,seed=1000+n,
   players=[dict(seat=i,deck=d,commanders=b['commanders'][i]) for i,d in enumerate(T['seats'])],missing=a['missing'],commanders_swapped=a['commanders_swapped'],
   note='missing cards were replaced by a similar card the engine has; those that had no similar card are under not_replaced',not_replaced=a['lost'])
 w=[i for i in range(4) if a['winners']>>i&1]

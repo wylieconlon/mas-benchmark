@@ -233,7 +233,7 @@ async function load(p, seed, mk) {
   g.s50dirty = true;
   return { g, short };
 }
-const counts = (o) => { const c = {}; if (o.counters > 0) c.P1P1 = o.counters; if (o.counters < 0) c.M1M1 = -o.counters; if (o.fx.type.planeswalker) c.LOYALTY = o.loyalty; if (o.fx.saga && o.lore) c.LORE = o.lore; for (const [k, v] of Object.entries(o.named ?? {})) if (v > 0) c[k.toUpperCase()] = v; if (o.impending > 0) c.TIME = o.impending; return `[${Object.entries(c).map(([k, v]) => `${k} x ${v}`).join(', ')}]`; };
+const counts = (o) => { const c = {}; if (o.age > 0) c.AGE = o.age; if (o.timeCounters > 0) c.TIME = o.timeCounters; if (o.fx.type.battle && o.defense > 0) c.DEFENSE = o.defense; if (o.counters > 0) c.P1P1 = o.counters; if (o.counters < 0) c.M1M1 = -o.counters; if (o.fx.type.planeswalker) c.LOYALTY = o.loyalty; if (o.fx.saga && o.lore) c.LORE = o.lore; for (const [k, v] of Object.entries(o.named ?? {})) if (v > 0) c[k.toUpperCase()] = v; if (o.impending > 0) c.TIME = o.impending; return `[${Object.entries(c).map(([k, v]) => `${k} x ${v}`).join(', ')}]`; };
 function castable(g, p) {
   if (g.over || p.lost) return []; const out = new Set(), nm = (s) => s.split(' // ')[0];
   const ok = (o, fx) => { const e = fx.type.permanent ? [] : fx.modes ? null : fx.spell; if (fx.type.aura) return true; const can = (x) => { if (!needsTargetIn(x, g.rules)) return true; if (['counter', 'counterAbility', 'copySpell'].includes(x.k)) return g.stack.length > 0; const prev = g.targetSrc; g.targetSrc = o; try { const r = legalTargets(g, p, x, o); return !!(r.objs?.length || r.players?.length) || !!x.upTo; } finally { g.targetSrc = prev; } }; return e ? e.every(can) : fx.modes.modes.some((m) => m.every(can)); };
@@ -243,7 +243,7 @@ function castable(g, p) {
 function board(g, id, seed, seconds) {
   const names = (l) => l.map((o) => o.card.name);
   return { id, seed, active: g.active, seconds, seats: g.players.map((p) => ({ in_game: g.over ? g.winner === p || g.winner === p.idx || (g.winners ?? []).includes(p) : !p.lost, life: p.life, castable: castable(g, p), hand: names(p.hand), library: names([...p.library].reverse()), graveyard: names(p.graveyard), exile: names(p.exile), command: names(p.command),
-    battlefield: p.battlefield.map((o) => { const cr = !!o.fx.type.creature; return { name: o.faceDown ? '' : o.card.name.replace(/ Token$/i, ''), counters: counts(o), token: !!o.token, tapped: !!o.tapped, creature: cr, power: cr ? g.power(o) : 0, toughness: cr ? g.toughness(o) : 0 }; }) })) };
+    battlefield: p.battlefield.map((o) => { const cr = !!o.fx.type.creature && !g.dormant(o); return { name: o.faceDown ? '' : o.card.name.replace(/ Token$/i, ''), counters: counts(o), token: !!o.token, tapped: !!o.tapped, creature: cr, power: cr ? g.power(o) : 0, toughness: cr ? g.toughness(o) : 0 }; }) })) };
 }
 async function run(p, seed, ai, level, trace) {
   const box = {}, scripted = (p.script ?? []).length > 0, mk = (i, deck) => { if (!ai || (scripted && i !== 0)) return new Seat(i, box); const st = guessStyle(deck); return new Agent(st, { noise: 0, lookahead: level !== 'strong' && wantsLookahead(st, 0) }); };

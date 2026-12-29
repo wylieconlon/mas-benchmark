@@ -307,6 +307,7 @@ impl Kit<'_> {
         let mut out: Vec<usize> = vec![];
         for c in w {
             let l = c.to_lowercase();
+            let l = l.split_once(" targets ").map_or(&*l, |x| x.1);    // "seat 1 targets seat 0": not the one who aims
             let many = ["both", "three", "two", "seven"].iter().any(|x| l.contains(x));
             let mut hit: Vec<(usize, usize)> = vec![];
             for (k, n) in names.iter().enumerate() {

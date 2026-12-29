@@ -229,7 +229,9 @@ class Script {
   /** Only payable with mana made first (the engine's own payer won't use a source that makes several): tap everything, then cast from the pool. */
   floating(s: Any, pid: number, id: string, n: Any): Any[] | null {
     const why = this.why, taps: Any[] = []; let q = s;
-    for (let i = 0; i < 30; i++) { const a: Any = G.legalActions(q, pid).find((x: Any) => x.type === "activateMana"); if (!a) break; try { q = E.applyAction(q, a); taps.push(a); } catch { break; } if (q.pending) break; const p = this.cast(q, pid, id, n); if (p) return [...taps, ...p]; }
+    // A source whose amount is counted (Everflowing Chalice) is an ordinary ability to the engine, marked as making mana.
+    const counted = (): Any => { for (const b of q.battlefield as string[]) if (ctl(q, b) === pid && b !== id) { const i = ((abilitiesOf(q, q.objects[b]) as Any).activated ?? []).findIndex((x: Any) => x.mana && x.tap && !x.manaCost && !x.sacrificeSelf); if (i >= 0 && !q.objects[b].tapped) return { type: "activateAbility", player: pid, objectId: b, index: i, targets: [] }; } };
+    for (let i = 0; i < 30; i++) { const a: Any = G.legalActions(q, pid).find((x: Any) => x.type === "activateMana") ?? counted(); if (!a) break; try { q = E.applyAction(q, a); taps.push(a); } catch { break; } if (q.pending) break; const p = this.cast(q, pid, id, n); if (p) return [...taps, ...p]; }
     this.why = why; return null;
   }
   activate(s: Any, pid: number, id: string, n: Any): Any[] | null {

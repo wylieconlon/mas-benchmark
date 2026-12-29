@@ -1,6 +1,6 @@
 # ironsmith
 
-[Chiplis/ironsmith](https://github.com/Chiplis/ironsmith), Rust, version `1128f870` (2026-12-25). License: AGPL-3.0; its player is a copy of Forge's, GPL-3.0. The files in this folder are AGPL-3.0-only.
+[Chiplis/ironsmith](https://github.com/Chiplis/ironsmith), Rust, version `272a931c` (2026-12-27). License: AGPL-3.0; its player is a copy of Forge's, GPL-3.0. The files in this folder are AGPL-3.0-only.
 
 It compiles the printed text into rules.
 
@@ -11,15 +11,18 @@ It compiles the printed text into rules.
 
 ## Run it
 
-There is no `engine.sh` for this engine. This is how we ran it. We haven't run it again from the files in this repository.
+Needs Rust 1.97 or newer. Building takes half an hour and up to 12 GB of memory.
 
-1. Copy `loader/Cargo.toml` to `crates/ironsmith-scen/` and `loader/main.rs`, `recorder/player.rs`, `recorder/rec.rs` to its `src/`. Put `recorder/facts.rs` in `crates/ironsmith-engine/src/` and apply `recorder/engine.patch` (`git apply`). Add the crate to the workspace.
-2. `cargo build --release -p ironsmith-scen`
-3. `ironsmith-scen CARDS.json boards/rules.json rules [id]`
-4. `ironsmith-scen CARDS.json boards/plays.json ai|search TRIES PART OF [id]`
-5. Games: `ironsmith-scen CARDS.json TABLES.json games ai|search PART OF SECONDS`, then `recorder/iconvert.py`.
+```
+./mas get ironsmith
+./mas build ironsmith
+./mas rules ironsmith
+./mas plays ironsmith look-ahead
+./mas games ironsmith look-ahead same-000
+./mas trace ironsmith wheel        # one board with every question and answer
+```
 
-`CARDS.json` is `work/cards.json`. Set `digital` to false in it: for some cards Scryfall's entry is an online printing, and ironsmith leaves those out.
+For some cards Scryfall's entry is an online printing, and ironsmith leaves those out. `engine.sh` gives it a copy of the card file with `digital` set to false. We ran everything with exactly these commands on December 27, 2026: it's where the published output comes from.
 
 ## What it gets wrong on the rules boards
 

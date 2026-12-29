@@ -1,6 +1,6 @@
 # baylee
 
-[AceVik/baylee](https://github.com/AceVik/baylee), Rust, version `bb667ba5` (2026-12-25). License: AGPL-3.0-only. The files in this folder are AGPL-3.0-only.
+[AceVik/baylee](https://github.com/AceVik/baylee), Rust, version `3c93ac40` (2026-12-27). License: AGPL-3.0-only. The files in this folder are AGPL-3.0-only.
 
 A generator turns Forge's card files into Rust, about nine cards in ten, and the rest are written by hand. It has 4,378 of the 4,983 cards of our decks.
 

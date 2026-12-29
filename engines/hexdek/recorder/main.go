@@ -103,7 +103,7 @@ func main() {
 		z := gzip.NewWriter(f)
 		e := json.NewEncoder(z)
 		e.SetEscapeHTML(false)
-		e.Encode(gameengine.J{"e": "game", "engine": "HexDek", "setting": "yggdrasil 50", "version": "96ab163b", "table": t.Table, "seed": 1, "players": players, "cards_missing": missing})
+		e.Encode(gameengine.J{"e": "game", "engine": "HexDek", "setting": "yggdrasil 50", "version": "c927f9f7", "table": t.Table, "seed": 1, "players": players, "cards_missing": missing})
 		for _, j := range rows {
 			e.Encode(j)
 		}

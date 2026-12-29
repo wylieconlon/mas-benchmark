@@ -1,0 +1,20 @@
+{
+ "name": "dirac",
+ "url": "https://github.com/adams-shaun/gorge/tree/main/dirac",
+ "commit": "55744c07cfde11d526eac3d54f039563e3349bae",
+ "date": "2026-12-13",
+ "language": "Go",
+ "license": "Apache-2.0",
+ "license of the files here": "Apache-2.0",
+ "cards from": "Forge's card files",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "Its search, 100 tries a decision, with every opponent playing for itself (`MaxN`). That is the author's setting for four players."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "Its player `hbot`."
+  }
+ }
+}

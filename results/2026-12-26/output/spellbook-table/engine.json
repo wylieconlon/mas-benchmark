@@ -1,0 +1,20 @@
+{
+ "name": "Spellbook Table",
+ "url": "https://github.com/Donvenneas/spellbook-table",
+ "commit": "bd1e42d539b08d019a77e3a5440fced216e052a2",
+ "date": "2026-12-05",
+ "language": "JavaScript",
+ "license": "no license file",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "look-ahead": {
+   "player": "tries moves",
+   "about": "Its site's setting."
+  },
+  "written-rules": {
+   "player": "written rules",
+   "about": "With the look-ahead off."
+  }
+ }
+}

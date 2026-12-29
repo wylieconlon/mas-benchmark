@@ -5,7 +5,7 @@
     ENGINE=forge in front uses engines/forge/exceptions.json, as the published scores do
 
 OUTPUT is the text an engine's loader printed (plain or .gz). docs/output.md explains its lines.
-A board is right when every fact in its "expect" holds at the end. docs/boards.md lists the facts.
+A board is right when every fact in its "expect" holds at the end. boards/README.md lists the facts.
 """
 import collections
 import gzip
@@ -155,15 +155,32 @@ def score_plays(files):
     return out
 
 
-def with_exceptions(scored, engine):
-    """The scores after engines/ENGINE/exceptions.json, where there is one. It lists
+def measurements():
+    """The dates of all measurements, oldest first: each has a folder in results/."""
+    return sorted(d for d in os.listdir(os.path.join(ROOT, 'results')) if re.fullmatch(r'\d{4}-\d\d-\d\d', d))
+
+
+def version():
+    """The version of the boards in boards/, and the checksums of the two files as its README lists them."""
+    with open(os.path.join(ROOT, 'boards', 'README.md')) as f:
+        rows = re.findall(r'^\| (\d+\.\d+), .*\| `([0-9a-f]{16})` \| `([0-9a-f]{16})` \|$', f.read(), re.M)
+    return rows[-1]
+
+
+def version_used(date):
+    """The version of the boards that a measurement was run with."""
+    with open(os.path.join(ROOT, 'results', date, 'README.md')) as f:
+        return re.search(r'^Boards version: \[(\d+\.\d+)\]', f.read(), re.M)[1]
+
+
+def with_exceptions(scored, path):
+    """The scores after an exceptions.json, where there is one. It lists
     "can't play": boards whose right play, done by a script, doesn't work in that engine. They count as wrong.
     "never decides": decision boards where a setting of its player never makes a move, with the reason. They count as wrong for that setting.
     "our own fault": boards that never ran properly because of our loader. They are left out.
     "used to fix the setups": rules boards that score/all.py leaves out.
     "right, checked by hand": rules boards with the reason why the engine is right although its output looks wrong."""
-    path = os.path.join(ROOT, 'engines', engine, 'exceptions.json')
-    if not engine or not os.path.exists(path):
+    if not os.path.exists(path):
         return scored
     with open(path) as f:
         listed = json.load(f)
@@ -185,7 +202,7 @@ def main(test, *files):
                 print(r['result'], i, r.get('differs', r.get('why')), sep='\t')
         print(dict(collections.Counter(r['result'] for r in scored.values())))
     elif test == 'plays':
-        scored = with_exceptions(score_plays(files), os.environ.get('ENGINE', ''))
+        scored = with_exceptions(score_plays(files), os.path.join(ROOT, 'engines', os.environ.get('ENGINE', ''), 'exceptions.json'))
         sets = {i: p['set'] for i, p in positions('plays').items()}
         ran = sorted({sets[i] for i, (_, counted) in scored.items() if counted})
         chosen = [i for i in scored if sets[i] in ran]

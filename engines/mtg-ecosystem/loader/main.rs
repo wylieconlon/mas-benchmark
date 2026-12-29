@@ -253,6 +253,7 @@ impl Kit<'_> {
         let mut out: Vec<usize> = vec![];
         for c in w {
             let l = c.to_lowercase();
+            let l = l.split_once(" targets ").map_or(&*l, |x| x.1);    // "seat 1 targets seat 0": not the one who aims
             let many = ["both", "three", "two", "seven"].iter().any(|x| l.contains(x));
             let mut hit: Vec<(usize, usize)> = vec![];
             for (k, n) in names.iter().enumerate() {
@@ -364,7 +365,7 @@ impl Kit<'_> {
             Candidate::Replacement { choice: ReplacementOption::Effect { source: Some(o), .. } } => self.name(*o),
             Candidate::Action { action } => match action {
                 Action::Cast { card } => format!("cast {}", self.name(*card)),
-                Action::PlayLand { object } => format!("land {}", self.name(*object)),
+                Action::PlayLand { object, .. } => format!("land {}", self.name(*object)),
                 Action::ActivateMana { object } => format!("mana {}", self.name(*object)),
                 Action::ActivateAbility { object, ability } => format!("use {} {}", self.name(*object), ability.printed_index().map_or("granted".into(), |k| format!("[{k}] {}", self.ability(*object, k, false)))),
                 Action::Pass => "pass".into(),
@@ -475,8 +476,8 @@ impl Kit<'_> {
             for (k, c) in d.candidates.iter().enumerate() {
                 let Candidate::Action { action } = c else { continue };
                 let id = match action {
-                    Action::PlayLand { object } | Action::PlayLandBackFace { object } | Action::TurnFaceUp { object, .. } | Action::ActivateMana { object } | Action::ActivateAbility { object, .. } => *object,
-                    Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card } | Action::ExileFromHand { card } => *card,
+                    Action::PlayLand { object, .. } | Action::PlayLandBackFace { object, .. } | Action::TurnFaceUp { object, .. } | Action::ActivateMana { object } | Action::ActivateAbility { object, .. } => *object,
+                    Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card, .. } | Action::ExileFromHand { card } => *card,
                     Action::UnlockDoor { permanent, .. } => *permanent,
                     Action::Pass => continue,
                 };
@@ -603,7 +604,7 @@ impl Kit<'_> {
                 pick(vec![vec![hit]])
             }
             (Reason::Mana { .. }, _) if self.says("pay with") => self.tap(d, true),
-            (Reason::Mana { source: Some(_) }, _) if self.advised && !s(&self.now, "ability").is_empty() => self.tap(d, false),
+            (Reason::Mana { source: Some(_), .. }, _) if self.advised && !s(&self.now, "ability").is_empty() => self.tap(d, false),
             (Reason::Mana { .. } | Reason::SpendMana { .. } | Reason::ManaAbility { .. } | Reason::ManaCostChoices | Reason::OrderCosts, _) => None,
             (Reason::OpeningHand { .. }, _) => flag(Flag::Keep),
             (Reason::CommanderReturn { .. }, _) => flag(if yes { Flag::CommandZone } else { Flag::Destination }),
@@ -856,6 +857,7 @@ fn run(cards: &Cards, cat: &Catalog, p: &Value, ai: bool, seed: u64, trace: bool
                     name: n.clone(),
                     legendary: false,
                     snow: false,
+                    world: false,
                     types: vec![CardKind::Creature],
                     subtypes: s(t, "types").split(' ').skip(1).map(str::to_string).collect(),
                     colors: s(t, "colors").chars().map(|c| serde_json::from_value(json!(c.to_string())).unwrap()).collect(),
@@ -892,19 +894,18 @@ fn run(cards: &Cards, cat: &Catalog, p: &Value, ai: bool, seed: u64, trace: bool
                 damage: Quantity::from(0),
                 counters: x["counters"].as_object().map_or(vec![], |c| c.iter().map(|(k, n)| (k.to_lowercase(), Quantity::from(n.as_i64().unwrap_or(0)))).collect()),
                 attached_to: None,
-                class_level: None,
-                unlocked: vec![],
-                prepared: false,
-                monstrous: Some(false),
-                goaded_by: vec![],
+                marks: Default::default(),
+                unknown_marks: vec![],
                 back_face: false,
                 face_down: None,
                 phased_out: false,
-                ring_bearer: false,
                 remembered: vec![],
                 nothing_chosen: false,
                 no_effect_running: false,
-                exiled_with: None,
+                dealt_damage: false,
+                world_order: None,
+                links: vec![],
+                nothing_exiled: false,
                 merged: vec![],
                 unexplained: vec![],
             });
@@ -940,7 +941,7 @@ fn run(cards: &Cards, cat: &Catalog, p: &Value, ai: bool, seed: u64, trace: bool
     let board = BoardStart {
         seats, active, turn: start, round: start.div_ceil(4), step: TurnStep::PrecombatMain,
         lands_played: i(&p["players"][usize::from(active.0)], "lands_played").unwrap_or(0) as u32,
-        monarch: None, day_night: None, battlefield, unexplained: vec![],
+        day_night: None, battlefield, unexplained: vec![],
     };
     let own = board_catalog(cat, &board)?;
     let ready = Prepared::admit_board(own, board, bytes, None).map_err(|e| format!("board refused: {e}"))?;
@@ -990,7 +991,7 @@ fn run(cards: &Cards, cat: &Catalog, p: &Value, ai: bool, seed: u64, trace: bool
             }
             if k.at_check() {
                 cast = (d.player.0, d.candidates.iter().enumerate().filter_map(|(n, c)| match c {
-                    Candidate::Action { action: Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card } } => k.at(*card).filter(|_| k.can(d.player, n, &d, *card)).map(|o| o.card.clone()),
+                    Candidate::Action { action: Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card, .. } } => k.at(*card).filter(|_| k.can(d.player, n, &d, *card)).map(|o| o.card.clone()),
                     _ => None,
                 }).collect());
                 break;

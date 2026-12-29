@@ -1,6 +1,6 @@
 # HexDek
 
-[hexdek-labs/HexDek](https://github.com/hexdek-labs/HexDek), Go, version `96ab163b` (2026-12-24). License: MIT. The files in this folder are Apache-2.0.
+[hexdek-labs/HexDek](https://github.com/hexdek-labs/HexDek), Go, version `c927f9f7` (2026-12-27). License: MIT. The files in this folder are Apache-2.0.
 
 A Commander simulator built for speed. Its own reader turns the printed text into card data, and hand-written code replaces that reading for 1,549 cards. Of the 3,755 cards we checked, 23% to 37% have text it only logs and no hand-written code to make up for it.
 
@@ -26,13 +26,14 @@ Needs Go 1.25 or newer and Python 3. Building takes a minute.
 ./mas trace hexdek wheel        # one board with every question and answer
 ```
 
-We ran the rules boards again with exactly these commands on December 26, 2026: it's where the published output comes from. HexDek doesn't repeat itself exactly, so a few plays can differ for you.
+We ran everything with exactly these commands on December 27, 2026: it's where that day's output comes from. HexDek doesn't repeat itself exactly, so a few plays can differ for you.
 
 ## What it gets wrong on the rules boards
 
 - It often plays a card without part of its text.
-- On 70 boards the script couldn't be followed. Those count as wrong, also the 3 whose final board looks right by accident.
-- 188 in all, listed in `results/rules.csv`.
+- On 49 boards the script couldn't be followed. Nearly always its games never offer that move, such as morph, cycling or evoke. Those boards count as wrong.
+- 144 in all, listed in [rules.csv](../../results/2026-12-27/rules.csv).
+- Our loader had faults up to December 26: [the corrections](../../results/2026-12-26/corrections/). HexDek's maintainer, Joshua Wiedeman, fixed them in [pull request 2](https://github.com/wylieconlon/mas-benchmark/pull/2).
 
 ## Know before you compare
 

@@ -545,6 +545,9 @@ func (h *scriptHat) AssignBlockers(_ *gameengine.GameState, seat int, attackers 
 	return out
 }
 
+// beforeTapping is called when HexDek's player is about to tap everything it has for mana.
+var beforeTapping func(*gameengine.GameState)
+
 // CheckScenario plays a loaded position up to its check point and compares the
 // board with the answer. In a rules scenario the script is followed. In a
 // choice scenario the hats already on the seats decide.
@@ -609,6 +612,16 @@ func CheckScenario(gs *gameengine.GameState, sc *Scenario) (wrong []string, held
 	}
 	// HexDek casts before it activates abilities, so a spell after an ability waits for the second main phase.
 	phases := 0
+	// With the script done, the board is read before HexDek's player looks for its next spell: it sacrifices
+	// a Treasure for mana first, and that can't be taken back. A script's own mana ability needs this tapping.
+	ownMana := len(todo) < len(sc.Script)
+	beforeTapping = func(tapping *gameengine.GameState) {
+		if tapping == gs && phases == 0 && sc.CheckAt == "after_script" && lastTurn == 0 && !combat && !ownMana && len(todo) == 0 && len(gs.Stack) == 0 {
+			gameengine.StateBasedActions(gs)
+			check()
+		}
+	}
+	defer func() { beforeTapping = nil }()
 	takeTurnFrom(gs, func(gs *gameengine.GameState) {
 		if phases++; phases == 1 || phases == 3 {
 			driveRest(gs, sc, &todo, phases == 3) // what the player left untaken in main 1 or main 2

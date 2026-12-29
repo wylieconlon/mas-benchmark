@@ -1,6 +1,6 @@
 # Deck Blitz
 
-[shaggy806/deckblitz](https://github.com/shaggy806/deckblitz), TypeScript, version `61746091` (2026-12-24). License: ISC in its package file, no license file. The files in this folder are Apache-2.0.
+[shaggy806/deckblitz](https://github.com/shaggy806/deckblitz), TypeScript, version `861bac25` (2026-12-25). License: ISC in its package file, no license file. The files in this folder are Apache-2.0.
 
 One file per card, written from the printed text by Claude. It has 4,981 of the 4,983 cards of our decks.
 
@@ -18,21 +18,18 @@ One file per card, written from the printed text by Claude. It has 4,981 of the 
 
 ## Run it
 
-There is no `engine.sh` for this engine. This is how we ran it. We haven't run it again from the files in this repository.
-
-The build needs about 14 GB of memory (Node 22).
+Needs Node 22 and about 14 GB of memory for the build.
 
 ```
-git clone https://github.com/shaggy806/deckblitz && cd deckblitz
-git checkout 61746091866bb73f58cf4c80cf054d3e14669f01
-npm ci --ignore-scripts
-NODE_OPTIONS=--max-old-space-size=14000 npm run build -w engine
-node loader/scen.mjs engine boards/rules.json rules 0 1              # part 0 of 1; add a board's id to see every question
-BUDGET=100 node loader/scen.mjs engine boards/plays.json ai 10 0 4   # ten tries, part 0 of 4
-PEN=OUT CLOCK=work BUDGET=100 node --max-old-space-size=2500 loader/scen.mjs engine tables/tables.json games 0 4 300
+./mas get deck-blitz
+./mas build deck-blitz
+./mas rules deck-blitz
+./mas plays deck-blitz tenth
+./mas games deck-blitz tenth same-000
+./mas trace deck-blitz wheel        # one board with every question and answer
 ```
 
-`PEN=OUT` writes the game record (`recorder/penlog.mjs`). `CLOCK=work` counts work instead of time, so a table and seed give the same game on any machine.
+The plays and games count work instead of time (`CLOCK=work`), so a board and seed give the same result on any machine. We ran everything with exactly these commands on December 27, 2026: it's where the published output comes from.
 
 ## Know before you compare
 

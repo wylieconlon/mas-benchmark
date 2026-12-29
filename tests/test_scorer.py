@@ -4,8 +4,10 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'score'))
+import all as score
 import boards
 import games
 import mistakes
@@ -154,6 +156,40 @@ class Mistakes(unittest.TestCase):
             found = games.summary([recorded(folder, turn(1, 0, cast(0, 'Slay', OWN)))])
         self.assertIsNone(found['rules']['held_answer'])
         self.assertEqual(found['games'], 1)
+
+
+class Replayed(unittest.TestCase):
+    def test_a_changed_board_counts_as_it_was_played_again(self):
+        with tempfile.TemporaryDirectory() as root:
+            old, again = (os.path.join(root, 'results', *p) for p in (('2026-12-26', 'output', 'x'), ('2027-01-02', 'replayed', 'x')))
+            for folder in (old, again):
+                os.makedirs(folder)
+                open(os.path.join(folder, 'plays-default.txt.gz'), 'w').close()
+            tries = {old: {'a': [10, 10], 'b': [0, 10]}, again: {'a': [0, 0], 'b': [7, 10]}}
+            with mock.patch.object(score, 'ROOT', root), mock.patch.object(boards, 'measurements', lambda: ['2026-12-26', '2027-01-02']), \
+                    mock.patch.object(boards, 'score_plays', lambda files: tries[os.path.dirname(files[0])]):
+                with mock.patch.object(score, 'measured', '2026-12-26'):
+                    self.assertEqual(score.plays_of(old, 'default'), {'a': (10, 10), 'b': (0, 10)})
+                with mock.patch.object(score, 'measured', '2027-01-02'):
+                    self.assertEqual(score.plays_of(old, 'default'), {'a': (10, 10), 'b': (7, 10)})
+
+
+class KnockOuts(unittest.TestCase):
+    def test_only_players_who_are_out_count(self):
+        class Recorded:
+            head = {'table': 'same-000'}
+            turns = [{'lost': {1: {}}}, {'lost': {2: {}, 3: {}}}]
+            found = [{'rule': 'no_block', 'seat': 1}, {'rule': 'left_open', 'seat': 1}, {'rule': 'no_land', 'seat': 2}]
+            events = [{'e': e, **{field: [1] for field in fields}} for e, fields in games.NEED.items()]
+        self.assertEqual(games.knock_out_rows('x', 'default', [Recorded]), [['x', 'default', 'same-000', 3, 1]])
+        Recorded.events = []
+        self.assertEqual(games.knock_out_rows('x', 'default', [Recorded])[0][4], '')
+
+    def test_half_of_the_full_games_score(self):
+        played = {'games': 160, 'finished': 120, 'mistakes': 30, 'turns': 1000}
+        self.assertEqual(score.full_score(played), 72)
+        self.assertEqual(score.full_score({**played, 'knocked out': 400, 'avoidable': 40}), 82.5)
+        self.assertEqual(score.full_score({**played, 'finished': 0, 'knocked out': 0, 'avoidable': 0}), 0)
 
 
 class Boards(unittest.TestCase):

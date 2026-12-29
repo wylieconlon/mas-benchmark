@@ -1,6 +1,7 @@
 """Downloads Scryfall's card file and keeps what the benchmark needs. No card text is kept in this repository.
 
     python3 tools/get_cards.py [FILE.jsonl.gz]     give a file you already downloaded to skip the download
+    python3 tools/get_cards.py --check TABLES.json     does work/cards.json have every card of these tables' decks?
 
 work/cards.json    Scryfall's entries for every card on the boards and in the open decks; the loaders read it
 work/no-tokens.jsonl.gz   the whole file without tokens and art cards, for the engines that read all cards themselves
@@ -38,7 +39,8 @@ def names_used():
             for k, v in x.items():
                 names.add(k)
                 walk(v)
-    for f in glob.glob(os.path.join(ROOT, 'boards', '*.json')) + glob.glob(os.path.join(ROOT, 'decks', '*', '*.json')):
+    tables = [t for t in [os.environ.get('MAS_TABLES')] if t]    # your own tables, if ./mas plays those
+    for f in glob.glob(os.path.join(ROOT, 'boards', '*.json')) + glob.glob(os.path.join(ROOT, 'decks', '*', '*.json')) + tables:
         with open(f) as h:
             walk(json.load(h))
     return names
@@ -53,7 +55,21 @@ def entries(card):
             yield f['name'], [f.get('mana_cost', ''), value, f.get('type_line', ''), f.get('oracle_text', '')]
 
 
+def check(tables):
+    """Stops when a deck has a card that the card file lacks: an engine would play it with a hole in it."""
+    with open(os.path.join(WORK, 'cards.json')) as f:
+        known = {n for c in json.load(f) for n in (c['name'], c['name'].split(' // ')[0])}
+    with open(tables) as f:
+        decks = json.load(f)['decks'].values()
+    lacks = {n for d in decks for n in [*d['commanders'], *(c for c, _ in d['cards'])]} - known
+    lacks = [n for n in lacks if n.split(' // ')[0] not in known]
+    if lacks:
+        sys.exit(f'work/cards.json lacks {len(lacks)} cards of these decks. Run ./mas cards again, with MAS_TABLES set if you play your own tables.')
+
+
 def main():
+    if sys.argv[1:2] == ['--check']:
+        return check(sys.argv[2])
     os.makedirs(WORK, exist_ok=True)
     if len(sys.argv) > 1:
         path = sys.argv[1]

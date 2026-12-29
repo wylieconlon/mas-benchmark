@@ -460,8 +460,8 @@ impl Rec {
                     for (i, c) in d.candidates.iter().enumerate() {
                         let Candidate::Action { action } = c else { continue };
                         let (o, kind) = match action {
-                            Action::PlayLand { object } | Action::PlayLandBackFace { object } => (*object, "land"),
-                            Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card } => (*card, if k.at(*card).is_some_and(|o| matches!(o.zone, Zone::Command { .. })) { "commander" } else { "spell" }),
+                            Action::PlayLand { object, .. } | Action::PlayLandBackFace { object, .. } => (*object, "land"),
+                            Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card, .. } => (*card, if k.at(*card).is_some_and(|o| matches!(o.zone, Zone::Command { .. })) { "commander" } else { "spell" }),
                             Action::ActivateAbility { object, ability } if ability.printed_index().is_some_and(|n| k.ability(*object, n, false).to_lowercase().starts_with("equip")) => (*object, "equip"),
                             _ => continue,
                         };
@@ -480,7 +480,7 @@ impl Rec {
                 {
                     let mut l: BTreeSet<String> = BTreeSet::new();
                     for (i, c) in d.candidates.iter().enumerate() {
-                        let Candidate::Action { action: Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card } } = c else { continue };
+                        let Candidate::Action { action: Action::Cast { card } | Action::CastBackFace { card } | Action::CastFused { card } | Action::CastGranted { card, .. } | Action::CastFaceDown { card, .. } } = c else { continue };
                         let Some(x) = k.at(*card) else { continue };
                         let n = front_case(&x.card);
                         if !l.contains(&n) && k.can(d.player, i, d, *card) {

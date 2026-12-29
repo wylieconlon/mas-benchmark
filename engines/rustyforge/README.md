@@ -1,6 +1,6 @@
 # RustyForge
 
-[rgthigpen/rustyforge](https://github.com/rgthigpen/rustyforge), Rust, version `2ffd09a6` (2026-12-25). License: GPL-3.0-or-later. The files in this folder are GPL-3.0-or-later.
+[rgthigpen/rustyforge](https://github.com/rgthigpen/rustyforge), Rust, version `e2dcc19d` (2026-12-27). License: GPL-3.0-or-later. The files in this folder are GPL-3.0-or-later.
 
 Forge's rules and player written again in Rust, started in December 2026. It reads Forge's own card files, which `get` downloads at the version RustyForge was tested with.
 
@@ -35,6 +35,6 @@ We ran the rules boards again with exactly these commands on December 26, 2026: 
 ## Know before you compare
 
 - Its player says yes to Dance with Calamity for as long as it is asked, even with an empty library, so such a game never ends.
-- A full game can need more than 4 GB of memory.
+- We stop a full game at 6 GB of memory. On December 27 that ended two games of `look-ahead`, `same-049` and `same-093`, within the first minute.
 - `recorder/record.patch` adds one call per event to the engine. Games go the same way with and without it.
 - `cast.could_respond` lists every spell a player could cast then, so also creatures with flash. `mana_left` isn't recorded.

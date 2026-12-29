@@ -454,7 +454,7 @@ impl Game {
         let causes = self.causes(events);
         let costs = Self::costs(events);
         let sacrificed: HashMap<ObjectId, usize> = events.iter().enumerate().filter_map(|(i, e)| if let GameEvent::PermanentSacrificed { object_id, .. } = e { Some((*object_id, i)) } else { None }).collect();
-        let destroyed: HashMap<ObjectId, Option<ObjectId>> = events.iter().filter_map(|e| if let GameEvent::CreatureDestroyed { object_id, source_id } = e { Some((*object_id, *source_id)) } else { None }).collect();
+        let destroyed: HashMap<ObjectId, Option<ObjectId>> = events.iter().filter_map(|e| if let GameEvent::CreatureDestroyed { object_id, source_id, .. } = e { Some((*object_id, *source_id)) } else { None }).collect();
         for (i, e) in events.iter().enumerate() {
             match e {
                 GameEvent::TurnStarted { player_id, turn_number } => {

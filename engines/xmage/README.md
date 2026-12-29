@@ -1,6 +1,6 @@
 # XMage
 
-[magefree/mage](https://github.com/magefree/mage), Java, version `ad21e25d`. License: MIT. The files in this folder are Apache-2.0.
+[magefree/mage](https://github.com/magefree/mage), Java, version `3be7f624`. License: MIT. The files in this folder are Apache-2.0.
 
 An online Magic program with computer opponents, started in 2010. One Java class per card.
 
@@ -15,16 +15,22 @@ An online Magic program with computer opponents, started in 2010. One Java class
 
 ## Run it
 
-There is no `engine.sh` for this engine. This is how we ran it. We haven't run it again from the files in this repository.
+Needs Java 17 or newer and Maven. Building takes 7 minutes.
 
-1. Build XMage with Maven (Java 17) and let it make its card database.
-2. Compile `loader/*.java` and `recorder/XmRec.java` against its jars. `XmScenario` sets a board up and follows the script, `XmBoards BOARDS.json OUT.txt TRIES SECONDS 0/1 SKILL [id]` runs a file of boards, `XmPods` plays tables.
-3. Its card database talks to itself over the network interface `lo`, so a sandbox without network has to keep that one up. Two programs can't share one database file: give each its own copy.
-4. Give each program one free core and 3 GB. With more programs than cores its search gets less done in the same time.
+```
+./mas get xmage
+./mas build xmage
+./mas rules xmage
+./mas plays xmage skill-2
+./mas games xmage skill-2 same-000
+./mas trace xmage wheel        # one board with every question and answer
+```
+
+Give each program one free core and 3 GB. With more programs than cores its search gets less done in the same time. Two programs can't share one card database, so `engine.sh` gives each its own copy. We ran everything with exactly these commands on December 27, 2026: it's where the published output comes from.
 
 ## What it gets wrong on the rules boards
 
-- `trinisphere-free`: it offers a free spell under Trinisphere and then refuses to cast it.
+None of the boards it is scored on.
 
 ## Know before you compare
 

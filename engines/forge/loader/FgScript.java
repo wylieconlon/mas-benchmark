@@ -175,7 +175,8 @@ class FgScript {
             for (Card c : ComputerUtilAbility.getAvailableCards(game, player)) {
                 if (!a.kind.equals("cast") && !same(c, a.card) && !under(c, a.card)) continue;
                 List<SpellAbility> all = a.kind.equals("play_land") ? landPlay(c) : ComputerUtilAbility.getSpellAbilities(new CardCollection(c), player);
-                for (SpellAbility sa : a.kind.equals("play_land") ? all : ComputerUtilAbility.getOriginalAndAltCostAbilities(all, player)) {
+                for (SpellAbility each : a.kind.equals("play_land") ? all : ComputerUtilAbility.getOriginalAndAltCostAbilities(all, player)) {
+                    SpellAbility sa = blackWithLife(each);
                     if (!fits(sa, c, a)) continue;
                     sa.setActivatingPlayer(player);
                     if (sa.costHasManaX() || a.x > 0) sa.setXManaCostPaid(a.x);
@@ -197,6 +198,13 @@ class FgScript {
             if (best.costHasManaX() || a.x > 0) best.setXManaCostPaid(a.x);
             s.todo.poll();
             return new ArrayList<>(List.of(best));
+        }
+
+        /** A person clicks on their life to pay for black mana (K'rrik). Forge's own player only knows that way for Phyrexian mana, so the cost is written as that. */
+        SpellAbility blackWithLife(SpellAbility sa) {
+            if (!says("pay 2 life: yes") || !player.hasKeyword("PayLifeInsteadOf:B") || !sa.getPayCosts().hasManaCost()) return sa;
+            String mana = sa.getPayCosts().getTotalMana().toString(), life = mana.replace("{B}", "{B/P}");
+            return life.equals(mana) ? sa : sa.copyWithDefinedCost(new Cost(life.replaceAll("[{}/]+", " ").trim().replace("B P", "BP"), false));
         }
 
         /** Whether a face-down card, or the other side of a two-sided one, has this name. */
@@ -318,8 +326,10 @@ class FgScript {
             for (String t : valid) if (says("choose " + t)) return t;
             return super.chooseSomeType(kind, sa, valid, optional);
         }
-        /** Aims an ability at the card the script names for it. */
+        /** Aims an ability at the card the script names for it, or at the seat ("seat 1 targets seat 0"). */
         boolean aimed(SpellAbility sa) {
+            if (sa.usesTargeting()) for (Player p : game.getRegisteredPlayers())
+                if (says("seat " + seat(game, player) + " targets seat " + seat(game, p)) && sa.canTarget(p)) { sa.resetTargets(); sa.getTargets().add(p); return true; }
             if (sa.usesTargeting()) for (ZoneType z : sa.getTargetRestrictions().getZone()) for (Card c : game.getCardsIn(z))
                 if (says(c.getName()) && sa.canTarget(c)) { sa.resetTargets(); sa.getTargets().add(c); return true; }
             return false;

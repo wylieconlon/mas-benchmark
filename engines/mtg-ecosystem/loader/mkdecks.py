@@ -1,9 +1,9 @@
 # mkdecks.py STATUS(oracle_id<TAB>ok|...) TABLES CARDS OUTDIR: one deck file per table for mtg-sim bench-pods.
 # A card the engine can't play is replaced by one it can, among the cards of these decks: same main type, within the
 # deck's colours, closest mana value, then most played. A commander likewise, with exactly the same colours first.
-import json,gzip,sys,os
+import json,sys,os
 st=dict(l.rstrip('\n').split('\t')[:2] for l in open(sys.argv[1]))
-T=json.load(open(sys.argv[2]));C=json.load(gzip.open(sys.argv[3]));out=sys.argv[4];os.makedirs(out,exist_ok=True)
+T=json.load(open(sys.argv[2]));C=json.load(open(sys.argv[3]));out=sys.argv[4];os.makedirs(out,exist_ok=True)
 N={}
 for c in C:
     N[c['name']]=c;N.setdefault(c['name'].split(' // ')[0],c)

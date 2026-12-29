@@ -1,8 +1,8 @@
 {
  "name": "mtg-ecosystem",
  "url": "https://github.com/joCaldwell/mtg-ecosystem",
- "commit": "409fbc5ce659c5b2d77f22a799e89762277932cb",
- "date": "2026-12-25",
+ "commit": "95f77a6cfd9dfe8648391311d181ed9aa2497d61",
+ "date": "2026-12-27",
  "language": "Rust and TypeScript",
  "license": "MIT",
  "license of the files here": "Apache-2.0",

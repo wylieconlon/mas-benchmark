@@ -856,7 +856,7 @@ fn games(file: &str, look: bool, part: usize, of: usize, limit: f64, only: Optio
             missing.sort(); missing.dedup();
             let reason = match end.as_str() { "finished" => (if rec.rows.iter().filter(|x| x["e"] == "lose").count() == 3 { "last player standing" } else if rec.winner.is_none() { "a draw" } else { "a card won the game" }).to_string(), "time" => format!("{limit} CPU seconds"), "turns" => "400 turns".into(), "panic" => "the engine crashed".into(), e => e.into() };
             let (end, reason) = if end == "stuck" { ("time".to_string(), "stuck inside one decision".to_string()) } else { (end.clone(), reason) };
-            let mut lines = vec![json!({"e": "game", "engine": "baylee", "setting": mode, "version": "bb667ba", "table": t["table"], "seed": 1000 + i, "players": players, "cards_missing": missing})];
+            let mut lines = vec![json!({"e": "game", "engine": "baylee", "setting": mode, "version": "3c93ac4", "table": t["table"], "seed": 1000 + i, "players": players, "cards_missing": missing})];
             lines.append(&mut rec.rows);
             lines.push(json!({"e": "end", "end": end, "winner": winner, "reason": reason, "seconds": (seconds * 100.0).round() / 100.0}));
             std::fs::write(&p, lines.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();

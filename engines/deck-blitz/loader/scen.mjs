@@ -474,11 +474,11 @@ function games([part, of, limit]) {
     const decks = t.seats.map((d, k) => { const x = v.decks[d], get = (n) => { const q = known(n); if (q === null) missing.push(n); return q; }; return { player: P[k], commanders: x.commanders.map(get).filter(Boolean), cards: x.cards.filter(([n]) => !x.commanders.includes(n)).flatMap(([n, c]) => { const q = get(n); return q === null ? [] : Array(c).fill(q); }) }; });
     let end = "?", game, decisions = 0, pen = null; const casts = new Set(), log = createHash("md5");
     try {
-      const bots = Object.fromEntries(P.map((p) => { const b = makeBot(p), act = b.act.bind(b); b.act = (view) => { decisions++; if (SHORT?.[P.indexOf(p)] > 0) b.timeBudgetMs = view.state.awaiting === null && view.legalActions().every((l) => l.kind === "activate-ability" || l.kind === "pass-priority") ? SHORT[P.indexOf(p)] : budgetOf(p); const a = act(view); tape?.acted(view, p); pen?.asked(p, a); if (a.type === "cast-spell") casts.add(`${a.card}:${view.state.turn.number}`); return a; }; return [p, b]; }));
+      const bots = Object.fromEntries(P.map((p) => { const b = makeBot(p), act = b.act.bind(b); b.act = (view) => { decisions++; if (SHORT?.[P.indexOf(p)] > 0) b.timeBudgetMs = view.state.awaiting === null && view.legalActions().every((l) => l.kind === "activate-ability" || l.kind === "pass-priority") ? SHORT[P.indexOf(p)] : budgetOf(p); const a = act(view); pen?.asked(p, a); if (a.type === "cast-spell") casts.add(`${a.card}:${view.state.turn.number}`); return a; }; return [p, b]; }));
       game = E.Game.create({ seed: 1000 + (t.index ?? i) + Number(process.env.SEED ?? 0), registry, mulligans: true, rules: E.COMMANDER_RULES, decks, controllers: bots });
       const say = game.emit.bind(game); // every event of the real game; its look-ahead plays on other Game objects
       game.emit = (e) => { log.update(JSON.stringify(e)); return say(e); };
-      if (process.env.PEN) pen = penalties(game, t, path.join(process.env.PEN, `${t.table}.jsonl.gz`), { engine: "deckblitz", setting: BOT === "v1" ? "no look-ahead" : `${BUDGET / 1000}s`, version: "61746091", seed: 1000 + (t.index ?? i) + Number(process.env.SEED ?? 0) });
+      if (process.env.PEN) pen = penalties(game, t, path.join(process.env.PEN, `${t.table}.jsonl.gz`), { engine: "deckblitz", setting: BOT === "v1" ? "no look-ahead" : `${BUDGET / 1000}s`, version: "861bac25", seed: 1000 + (t.index ?? i) + Number(process.env.SEED ?? 0) });
       let stop = null;
       game.advanceUntil((g) => { if (cpu() - start > limit) stop = "time"; else if (g.turn.number > 400) stop = "turns"; return stop !== null; });
       end = stop ?? (game.isOver ? "finished" : "?");

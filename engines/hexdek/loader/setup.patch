@@ -1,8 +1,8 @@
 diff --git a/internal/tournament/turn.go b/internal/tournament/turn.go
-index d5a8fb55..daf6d66e 100644
+index 9672d6c..ee637db 100644
 --- a/internal/tournament/turn.go
 +++ b/internal/tournament/turn.go
-@@ -30,6 +30,10 @@ const turnEventBudget = 20000
+@@ -31,6 +31,10 @@ const turnEventBudget = 20000
  // TakeTurn runs a full turn with no phase hook.
  func TakeTurn(gs *gameengine.GameState) { takeTurnImpl(gs, nil) }
  
@@ -13,7 +13,7 @@ index d5a8fb55..daf6d66e 100644
  // TakeTurnWithHook runs a full turn, calling hook after each phase/step
  // boundary completes. The showmatch spectator loop uses this for per-phase
  // snapshot broadcasts and pacing delays.
-@@ -70,6 +74,10 @@ func TurnRunnerForRollout() func(gs *gameengine.GameState) {
+@@ -71,6 +75,10 @@ func TurnRunnerForRollout() func(gs *gameengine.GameState) {
  // Per-seat "played_land_this_turn" state lives on gs.Flags keyed by
  // seat index so concurrent games stay isolated.
  func takeTurnImpl(gs *gameengine.GameState, hook func(*gameengine.GameState)) {
@@ -53,3 +53,13 @@ index d5a8fb55..daf6d66e 100644
  		// §502 Untap step.
  		gs.Phase, gs.Step = "beginning", "untap"
  		gameengine.ScanExpiredDurations(gs, gs.Phase, gs.Step)
+@@ -1325,6 +1337,9 @@ func tryEquipAll(gs *gameengine.GameState, seatIdx int) {
+ // Sol Ring, Mana Crypt, Arcane Signet, Signets, Talismans, and all
+ // other mana rocks contribute to the available pool.
+ func tapAllManaSources(gs *gameengine.GameState, seat *gameengine.Seat) {
++	if beforeTapping != nil {
++		beforeTapping(gs)
++	}
+ 	var reserve *gameengine.Permanent
+ 	if gs.Active == seat.Idx && gs.Phase == "main" {
+ 		reserve = reservedCyclingLand(gs, seat)

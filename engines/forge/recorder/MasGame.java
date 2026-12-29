@@ -12,6 +12,7 @@ import forge.game.spellability.*;
 import forge.game.zone.ZoneType;
 import forge.gui.GuiBase;
 import forge.localinstance.properties.ForgePreferences;
+import forge.item.PaperCard;
 import forge.model.FModel;
 import forge.player.GamePlayerUtil;
 import forge.util.MyRandom;
@@ -99,8 +100,8 @@ public class MasGame {
     }
 
     static void pen(Rec r, String[] f, String end, String js) throws IOException {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"winner_seat\":(\\d)").matcher(js);
-        try (Writer w = new OutputStreamWriter(new java.util.zip.GZIPOutputStream(new FileOutputStream(new File(System.getenv("PENDIR"), r.table + ".jsonl.gz"))), "UTF-8")) { w.write(r.r2.finish(r.table, f[1], end, m.find() ? Integer.valueOf(m.group(1)) : null, System.getenv("DESKTOP") == null ? "command line, no look-ahead" : "desktop, look-ahead")); }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"winner_seat\":(\\d)").matcher(js), took = java.util.regex.Pattern.compile("\"seconds\":([\\d.]+)").matcher(js);
+        try (Writer w = new OutputStreamWriter(new java.util.zip.GZIPOutputStream(new FileOutputStream(new File(System.getenv("PENDIR"), r.table + ".jsonl.gz"))), "UTF-8")) { w.write(r.r2.finish(r.table, f[1], end, m.find() ? Integer.valueOf(m.group(1)) : null, took.find() ? Double.valueOf(took.group(1)) : null, System.getenv("DESKTOP") == null ? "command line, no look-ahead" : "desktop, look-ahead")); }
     }
 
     static synchronized void write(String s) throws IOException { Files.writeString(Paths.get(out), s + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND); }
@@ -143,6 +144,9 @@ public class MasGame {
             Deck d = DeckSerializer.fromFile(new File(f[2 + i]));
             int n = d.getMain().countAll() + d.get(DeckSection.Commander).countAll();
             if (n != 100) System.err.println(f[0] + " " + f[2 + i] + ": " + n + " cards");
+            List<String> blank = new ArrayList<>();
+            for (DeckSection s : List.of(DeckSection.Main, DeckSection.Commander)) for (Map.Entry<PaperCard, Integer> c : d.get(s)) if (c.getKey().getRules() == null || c.getKey().getRules().isUnsupported()) blank.add(c.getKey().getName());
+            if (!blank.isEmpty()) throw new IllegalArgumentException("Forge doesn't know " + blank);
             pp.add(RegisteredPlayer.forCommander(d).setPlayer(GamePlayerUtil.createAiPlayer("seat" + i, i)));
         }
         Match match = new Match(rules, pp, "mas");

@@ -1,0 +1,687 @@
+diff --git a/internal/gameengine/activation.go b/internal/gameengine/activation.go
+index 4f4780b2..378108ce 100644
+--- a/internal/gameengine/activation.go
++++ b/internal/gameengine/activation.go
+@@ -1086,7 +1086,7 @@ func ActivateAbility(gs *GameState, seatIdx int, perm *Permanent, abilityIdx int
+ 				}
+ 				return &CastError{Reason: "insufficient_life"}
+ 			}
+-			LoseLife(gs, seatIdx, lc, perm.Card.DisplayName())
++PenPay(gs); 			LoseLife(gs, seatIdx, lc, perm.Card.DisplayName())
+ 		}
+ 		// Sacrifice cost (CR §602.1b) — "sacrifice [filter]" or sacrifice self.
+ 		if ab.Cost.Sacrifice != nil {
+@@ -1143,7 +1143,7 @@ func ActivateAbility(gs *GameState, seatIdx int, perm *Permanent, abilityIdx int
+ 				}
+ 				idx := len(seat.Hand) - 1
+ 				card := seat.Hand[idx]
+-				DiscardCard(gs, card, seatIdx)
++penDiscard(gs, "cost"); 				DiscardCard(gs, card, seatIdx)
+ 				gs.LogEvent(Event{
+ 					Kind:   "discard",
+ 					Seat:   seatIdx,
+@@ -1175,7 +1175,7 @@ func ActivateAbility(gs *GameState, seatIdx int, perm *Permanent, abilityIdx int
+ 			}
+ 			for n := len(seat.Hand); n > 0 && len(seat.Hand) > 0; n-- {
+ 				card := seat.Hand[len(seat.Hand)-1]
+-				DiscardCard(gs, card, seatIdx)
++penDiscard(gs, "cost"); 				DiscardCard(gs, card, seatIdx)
+ 				gs.LogEvent(Event{
+ 					Kind:   "discard",
+ 					Seat:   seatIdx,
+diff --git a/internal/gameengine/combat.go b/internal/gameengine/combat.go
+index bcc9335b..66712b36 100644
+--- a/internal/gameengine/combat.go
++++ b/internal/gameengine/combat.go
+@@ -675,6 +675,9 @@ func DeclareAttackers(gs *GameState, attackerSeat int) []*Permanent {
+ 		}
+ 	}
+ 
++	var pen J
++	if gs.Pen != nil { pen = gs.Pen.beforeAttack(gs, attackerSeat, legal, livingOpps) }
++
+ 	// Hat picks which creatures to attack with (§506.1).
+ 	var chosen []*Permanent
+ 	if seat.Hat != nil {
+@@ -831,6 +834,7 @@ func DeclareAttackers(gs *GameState, attackerSeat int) []*Permanent {
+ 		markAttackedThisTurn(gs, p)
+ 		declared = append(declared, p)
+ 	}
++	if gs.Pen != nil { gs.Pen.attacked(gs, pen, declared) }
+ 	// #1292: "attacking creatures you control have …" grants read the
+ 	// attacking flag through the layer system; the flags just changed.
+ 	gs.InvalidateCharacteristicsCache()
+@@ -1320,7 +1324,10 @@ func DeclareBlockers(gs *GameState, attackers []*Permanent, defenderSeat int) ma
+ 
+ 	// Delegate to Hat if available (§509.1).
+ 	if seat := gs.Seats[defenderSeat]; seat != nil && seat.Hat != nil {
++		var pen []J
++		if gs.Pen != nil { pen = gs.Pen.couldBlock(gs, defenderSeat, attackers) }
+ 		hatMap := seat.Hat.AssignBlockers(gs, defenderSeat, attackers)
++		if gs.Pen != nil && hatMap == nil { gs.Pen.blocked(gs, defenderSeat, pen, attackers, nil) }
+ 		if hatMap != nil {
+ 			for _, a := range attackers {
+ 				blockers := hatMap[a]
+@@ -1346,6 +1353,7 @@ func DeclareBlockers(gs *GameState, attackers []*Permanent, defenderSeat int) ma
+ 				}
+ 				out[a] = blockers
+ 			}
++			if gs.Pen != nil { gs.Pen.blocked(gs, defenderSeat, pen, attackers, out) }
+ 			pairs := make([]map[string]interface{}, 0, len(attackers))
+ 			for _, a := range attackers {
+ 				names := make([]string, 0, len(out[a]))
+@@ -2657,6 +2665,7 @@ func applyCombatDamageToPlayer(gs *GameState, src *Permanent, amount, seatIdx in
+ 	// of poison counters instead of life loss.
+ 	if HasInfect(gs, src) {
+ 		gs.Seats[seatIdx].PoisonCounters += amount
++		if gs.Pen != nil { gs.Pen.playerHit(gs, src, "", seatIdx, amount, true, false) }
+ 		gs.LogEvent(Event{
+ 			Kind: "poison", Seat: src.Controller, Target: seatIdx,
+ 			Source: src.Card.DisplayName(), Amount: amount,
+@@ -2668,6 +2677,7 @@ func applyCombatDamageToPlayer(gs *GameState, src *Permanent, amount, seatIdx in
+ 		})
+ 	} else {
+ 		gs.Seats[seatIdx].Life -= amount
++		if gs.Pen != nil { gs.Pen.playerHit(gs, src, "", seatIdx, amount, true, true) }
+ 		gs.LogEvent(Event{
+ 			Kind: "damage", Seat: src.Controller, Target: seatIdx,
+ 			Source: src.Card.DisplayName(), Amount: amount,
+@@ -2821,6 +2831,7 @@ func applyCombatDamageToCreature(gs *GameState, src *Permanent, amount int, targ
+ 	// §702.90 — Infect: damage dealt to creatures is dealt in the form
+ 	// of -1/-1 counters instead of marked damage.
+ 	if HasInfect(gs, src) {
++		if gs.Pen != nil { gs.Pen.counterHit(gs, src, target, amount) }
+ 		target.AddCounter("-1/-1", amount)
+ 		gs.InvalidateCharacteristicsCache() // -1/-1 counters change P/T
+ 		gs.LogEvent(Event{
+@@ -2843,6 +2854,7 @@ func applyCombatDamageToCreature(gs *GameState, src *Permanent, amount int, targ
+ 	// of -1/-1 counters instead of marked damage. Unlike infect, damage
+ 	// to players is normal (handled in applyCombatDamageToPlayer).
+ 	if HasWither(gs, src) {
++		if gs.Pen != nil { gs.Pen.counterHit(gs, src, target, amount) }
+ 		ApplyWitherDamageToCreature(gs, src, target, amount)
+ 		gs.InvalidateCharacteristicsCache() // -1/-1 counters change P/T
+ 		if keywordActive(gs, src, "lifelink") {
+@@ -2852,6 +2864,7 @@ func applyCombatDamageToCreature(gs *GameState, src *Permanent, amount int, targ
+ 		return
+ 	}
+ 	target.MarkedDamage += amount
++	if gs.Pen != nil { gs.Pen.damage(gs, src, "", 0, target, amount, true) }
+ 	if keywordActive(gs, src, "deathtouch") && amount > 0 {
+ 		// CR §702.2b — any nonzero damage from a deathtouch source is lethal;
+ 		// the §704.5h SBA (sba704_5h) destroys the creature via this flag,
+diff --git a/internal/gameengine/commander.go b/internal/gameengine/commander.go
+index 699ed39b..6700b6b9 100644
+--- a/internal/gameengine/commander.go
++++ b/internal/gameengine/commander.go
+@@ -616,6 +616,7 @@ func CastCommanderFromCommandZone(gs *GameState, seatIdx int, commanderName stri
+ 		Card:       cmdr,
+ 		Effect:     nil, // permanent spell — ETB handled on resolve
+ 	}
++	if gs.Pen != nil { gs.Pen.command = true }
+ 	PushStackItem(gs, item)
+ 	// #1329 — cast triggers fire with the commander already on the stack;
+ 	// firing first let the trigger batch resolve while it sat in no zone.
+diff --git a/internal/gameengine/control_change_302_6_r102.go b/internal/gameengine/control_change_302_6_r102.go
+index dc84a813..290022d2 100644
+--- a/internal/gameengine/control_change_302_6_r102.go
++++ b/internal/gameengine/control_change_302_6_r102.go
+@@ -87,7 +87,7 @@ func ApplyControlChange(gs *GameState, p *Permanent, newController int) bool {
+ 	if p.Controller == newController {
+ 		return false
+ 	}
+-	if !gs.removePermanent(p) {
++penWhy(gs, "control", "", nil); 	if !gs.removePermanent(p) {
+ 		return false
+ 	}
+ 	// CR §702.95e — a control change breaks a soulbond pairing. Before the
+diff --git a/internal/gameengine/costs.go b/internal/gameengine/costs.go
+index bf9c426c..14408337 100644
+--- a/internal/gameengine/costs.go
++++ b/internal/gameengine/costs.go
+@@ -265,7 +265,7 @@ func PayAlternativeCost(gs *GameState, seatIdx int, card *Card, alt *Alternative
+ 		}
+ 		result.ExiledCards = append(result.ExiledCards, exiled)
+ 		if alt.LifeCost > 0 {
+-			LoseLife(gs, seatIdx, alt.LifeCost, card.DisplayName())
++PenPay(gs); 			LoseLife(gs, seatIdx, alt.LifeCost, card.DisplayName())
+ 			result.LifePaid += alt.LifeCost
+ 		}
+ 	case AltCostKindCommanderFree:
+@@ -400,7 +400,7 @@ func PayAdditionalCost(gs *GameState, seatIdx int, card *Card, add *AdditionalCo
+ 		if seat.Life <= add.LifeAmount {
+ 			return nil
+ 		}
+-		LoseLife(gs, seatIdx, add.LifeAmount, card.DisplayName())
++PenPay(gs); 		LoseLife(gs, seatIdx, add.LifeAmount, card.DisplayName())
+ 		result.LifePaid += add.LifeAmount
+ 	default:
+ 		return nil
+diff --git a/internal/gameengine/entry_life_payment.go b/internal/gameengine/entry_life_payment.go
+index 3de6250f..e7756001 100644
+--- a/internal/gameengine/entry_life_payment.go
++++ b/internal/gameengine/entry_life_payment.go
+@@ -90,7 +90,7 @@ func ApplyEntryLifePayment(gs *GameState, perm *Permanent) {
+ 		}
+ 	}
+ 	if pay {
+-		LoseLife(gs, perm.Controller, cost, perm.Card.DisplayName())
++PenPay(gs); 		LoseLife(gs, perm.Controller, cost, perm.Card.DisplayName())
+ 	} else {
+ 		perm.Tapped = true
+ 	}
+diff --git a/internal/gameengine/keywords_batch6.go b/internal/gameengine/keywords_batch6.go
+index 6b94ef19..85d2563c 100644
+--- a/internal/gameengine/keywords_batch6.go
++++ b/internal/gameengine/keywords_batch6.go
+@@ -294,9 +294,10 @@ func ActivateEquip(gs *GameState, seatIdx int, equipment *Permanent, target *Per
+ 	seat.ManaPool -= cost
+ 	SyncManaAfterSpend(seat)
+ 	if parts.Life > 0 {
+-		LoseLife(gs, seatIdx, parts.Life, "equip_pay_life")
++PenPay(gs); 		LoseLife(gs, seatIdx, parts.Life, "equip_pay_life")
+ 	}
+ 
++	if gs.Pen != nil { gs.Pen.equipped(gs, seatIdx, equipment, target) }
+ 	// Detach from previous creature if any.
+ 	equipment.AttachedTo = target
+ 	// Attachment change: grants scoped to "equipped creature" move with it.
+diff --git a/internal/gameengine/keywords_bloodrush.go b/internal/gameengine/keywords_bloodrush.go
+index f526bc57..0860e70d 100644
+--- a/internal/gameengine/keywords_bloodrush.go
++++ b/internal/gameengine/keywords_bloodrush.go
+@@ -269,7 +269,7 @@ func ActivateBloodrush(gs *GameState, seatIdx int, source *Card, target *Permane
+ 	}
+ 
+ 	// 2) Discard the source card from hand (the activation cost).
+-	DiscardCard(gs, source, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, source, seatIdx)
+ 
+ 	// 3) Apply pump.
+ 	p, tgh, abilities := BloodrushPump(source)
+diff --git a/internal/gameengine/keywords_champion.go b/internal/gameengine/keywords_champion.go
+index 51dd4ea6..8f864ac8 100644
+--- a/internal/gameengine/keywords_champion.go
++++ b/internal/gameengine/keywords_champion.go
+@@ -148,7 +148,7 @@ func ApplyChampion(gs *GameState, perm *Permanent) *Card {
+ 	// Banisher-Priest removePermanent → ExileLinked sequence). ExileLinked
+ 	// stamps the §406.7 linkage (LinkedExile / ExiledByMe / LTBReturn) so the
+ 	// ExileLinkageIntegrity invariant tracks it and the LTB return finds it.
+-	gs.removePermanent(victim)
++penWhy(gs, "other", "", nil); 	gs.removePermanent(victim)
+ 	gs.UnregisterReplacementsForPermanent(victim)
+ 	gs.UnregisterContinuousEffectsForPermanent(victim)
+ 	ExileLinked(gs, perm, victimCard, owner, "battlefield")
+diff --git a/internal/gameengine/keywords_channel.go b/internal/gameengine/keywords_channel.go
+index d4360430..8965ae34 100644
+--- a/internal/gameengine/keywords_channel.go
++++ b/internal/gameengine/keywords_channel.go
+@@ -142,7 +142,7 @@ func ActivateChannel(gs *GameState, seatIdx int, card *Card, channelCost int) er
+ 	// 2. Discard the card (part of the cost, not the effect). DiscardCard
+ 	// fires the canonical card_discarded trigger so Madness, Mayhem, and
+ 	// similar discard-driven mechanics see it.
+-	DiscardCard(gs, card, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, card, seatIdx)
+ 
+ 	// 3. Push the activation onto the stack. The resolution-time effect
+ 	// is per-card; the per-card handler reads CostMeta["channel_activate"]
+diff --git a/internal/gameengine/keywords_misc.go b/internal/gameengine/keywords_misc.go
+index 94eb6aa5..843fd604 100644
+--- a/internal/gameengine/keywords_misc.go
++++ b/internal/gameengine/keywords_misc.go
+@@ -623,7 +623,7 @@ func CastWithRetrace(gs *GameState, seatIdx int, card *Card, landToDiscard *Card
+ 	// Pay costs.
+ 	seat.ManaPool -= manaCost
+ 	SyncManaAfterSpend(seat)
+-	DiscardCard(gs, landToDiscard, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, landToDiscard, seatIdx)
+ 
+ 	// The spell resolves and goes back to graveyard (retrace allows
+ 	// re-casting). Route through MoveCard for §614 replacements
+@@ -688,7 +688,7 @@ func CastWithJumpStart(gs *GameState, seatIdx int, card *Card, cardToDiscard *Ca
+ 	// Pay costs.
+ 	seat.ManaPool -= manaCost
+ 	SyncManaAfterSpend(seat)
+-	DiscardCard(gs, cardToDiscard, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, cardToDiscard, seatIdx)
+ 
+ 	// CR §702.131a — push the spell onto the stack so its EFFECT actually
+ 	// resolves (the old path moved it straight to exile, so a jump-started
+@@ -941,7 +941,7 @@ func ActivateReinforce(gs *GameState, seatIdx int, card *Card, target *Permanent
+ 
+ 	seat.ManaPool -= reinforceCost
+ 	SyncManaAfterSpend(seat)
+-	DiscardCard(gs, card, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, card, seatIdx)
+ 
+ 	PutCountersTriggered(gs, target, "+1/+1", n, nil)
+ 
+@@ -3409,7 +3409,7 @@ func removePermanentFromBattlefield(gs *GameState, p *Permanent) {
+ 	if ctrl < 0 || ctrl >= len(gs.Seats) || gs.Seats[ctrl] == nil {
+ 		return
+ 	}
+-	gs.removePermanent(p)
++penWhy(gs, "other", "", nil); 	gs.removePermanent(p)
+ 	gs.UnregisterReplacementsForPermanent(p)
+ 	gs.UnregisterContinuousEffectsForPermanent(p)
+ 	detachAll(gs, p)
+diff --git a/internal/gameengine/keywords_p0.go b/internal/gameengine/keywords_p0.go
+index 85b3970c..4cb156ae 100644
+--- a/internal/gameengine/keywords_p0.go
++++ b/internal/gameengine/keywords_p0.go
+@@ -104,7 +104,7 @@ func ActivateCycling(gs *GameState, seatIdx int, card *Card) error {
+ 	seat.ManaPool = pool.Total()
+ 
+ 	// Discard the card (move from hand to graveyard).
+-	DiscardCard(gs, card, seatIdx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, card, seatIdx)
+ 
+ 	gs.LogEvent(Event{
+ 		Kind:   "cycling",
+diff --git a/internal/gameengine/land_mana_source.go b/internal/gameengine/land_mana_source.go
+index 65bcbbdc..a4cef5de 100644
+--- a/internal/gameengine/land_mana_source.go
++++ b/internal/gameengine/land_mana_source.go
+@@ -220,7 +220,7 @@ func applyLandTapPain(gs *GameState, seat *Seat, land *Permanent, dmg, life int)
+ 		},
+ 	})
+ 	if life > 0 {
+-		LoseLife(gs, seat.Idx, life, name)
++PenPay(gs); 		LoseLife(gs, seat.Idx, life, name)
+ 	}
+ 	if dmg > 0 {
+ 		DealDamage(gs, seat.Idx, dmg, name)
+diff --git a/internal/gameengine/mana_artifacts.go b/internal/gameengine/mana_artifacts.go
+index ab443a43..d0517b98 100644
+--- a/internal/gameengine/mana_artifacts.go
++++ b/internal/gameengine/mana_artifacts.go
+@@ -264,7 +264,7 @@ func applyArtifactManaImpl(gs *GameState, seat *Seat, p *Permanent) (int, bool)
+ 		hand := append([]*Card(nil), seat.Hand...)
+ 		seat.Hand = seat.Hand[:0]
+ 		for _, c := range hand {
+-			DiscardCard(gs, c, seat.Idx)
++penDiscard(gs, "cost"); 			DiscardCard(gs, c, seat.Idx)
+ 		}
+ 		AddMana(gs, seat, "any", 3, name)
+ 		SacrificePermanent(gs, p, "lions_eye_diamond_tap")
+diff --git a/internal/gameengine/mandatory_additional_cost.go b/internal/gameengine/mandatory_additional_cost.go
+index 328d1c42..0032fa10 100644
+--- a/internal/gameengine/mandatory_additional_cost.go
++++ b/internal/gameengine/mandatory_additional_cost.go
+@@ -395,11 +395,11 @@ func payMandatoryAdditionalCosts(gs *GameState, seatIdx int, card *Card) (map[st
+ 				return meta, false
+ 			}
+ 			for _, d := range final {
+-				DiscardCard(gs, d, seatIdx)
++penDiscard(gs, "cost"); 				DiscardCard(gs, d, seatIdx)
+ 			}
+ 			meta["discarded_count"] = len(final)
+ 		case "pay_life":
+-			LoseLife(gs, seatIdx, opt.n, card.DisplayName())
++PenPay(gs); 			LoseLife(gs, seatIdx, opt.n, card.DisplayName())
+ 			meta["life_paid"] = opt.n
+ 		case "exile_graveyard":
+ 			cands := exileGraveyardCandidates(seat, *opt)
+diff --git a/internal/gameengine/paid_optional_cost_r178.go b/internal/gameengine/paid_optional_cost_r178.go
+index 0ed0d67b..c7409e3a 100644
+--- a/internal/gameengine/paid_optional_cost_r178.go
++++ b/internal/gameengine/paid_optional_cost_r178.go
+@@ -83,7 +83,7 @@ func payOptionalCost(gs *GameState, src *Permanent, name string) (handled, took
+ 		if n <= 0 || seat.Life <= n {
+ 			return true, false
+ 		}
+-		LoseLife(gs, seatIdx, n, sourceName(src)+" (optional cost)")
++PenPay(gs); 		LoseLife(gs, seatIdx, n, sourceName(src)+" (optional cost)")
+ 		logOptionalCostPaid(gs, src, cost, n)
+ 		return true, true
+ 
+@@ -93,7 +93,7 @@ func payOptionalCost(gs *GameState, src *Permanent, name string) (handled, took
+ 		}
+ 		paid := len(seat.Hand)
+ 		for _, c := range append([]*Card(nil), seat.Hand...) {
+-			DiscardCard(gs, c, seatIdx)
++penDiscard(gs, "cost"); 			DiscardCard(gs, c, seatIdx)
+ 		}
+ 		logOptionalCostPaid(gs, src, cost, paid)
+ 		return true, true
+@@ -112,7 +112,7 @@ func payOptionalCost(gs *GameState, src *Permanent, name string) (handled, took
+ 			return true, false
+ 		}
+ 		for _, c := range picks {
+-			DiscardCard(gs, c, seatIdx)
++penDiscard(gs, "cost"); 			DiscardCard(gs, c, seatIdx)
+ 		}
+ 		logOptionalCostPaid(gs, src, cost, n)
+ 		return true, true
+diff --git a/internal/gameengine/per_card/fetchlands.go b/internal/gameengine/per_card/fetchlands.go
+index bba43bf9..264c9132 100644
+--- a/internal/gameengine/per_card/fetchlands.go
++++ b/internal/gameengine/per_card/fetchlands.go
+@@ -99,7 +99,7 @@ func fetchLandActivated(gs *gameengine.GameState, src *gameengine.Permanent, car
+ 	if !costsPaid {
+ 		// Pay life cost.
+ 		if cfg.LifeCost > 0 {
+-			gameengine.LoseLife(gs, seat, cfg.LifeCost, cardName)
++gameengine.PenPay(gs); 			gameengine.LoseLife(gs, seat, cfg.LifeCost, cardName)
+ 		}
+ 
+ 		// Sacrifice self.
+diff --git a/internal/gameengine/per_card/game_changers.go b/internal/gameengine/per_card/game_changers.go
+index 2190a061..87b2195c 100644
+--- a/internal/gameengine/per_card/game_changers.go
++++ b/internal/gameengine/per_card/game_changers.go
+@@ -1527,7 +1527,7 @@ func glacialChasmUpkeep(gs *gameengine.GameState, perm *gameengine.Permanent, ct
+ 		ageCost = perm.Counters["age"] * 2
+ 	}
+ 
+-	gameengine.LoseLife(gs, seat, ageCost, "Glacial Chasm")
++gameengine.PenPay(gs); 	gameengine.LoseLife(gs, seat, ageCost, "Glacial Chasm")
+ 
+ 	emit(gs, slug, "Glacial Chasm", map[string]interface{}{
+ 		"seat":     seat,
+diff --git a/internal/gameengine/per_card/gen_erebos_god_of_the_dead.go b/internal/gameengine/per_card/gen_erebos_god_of_the_dead.go
+index 1221ccf3..5558c7bc 100644
+--- a/internal/gameengine/per_card/gen_erebos_god_of_the_dead.go
++++ b/internal/gameengine/per_card/gen_erebos_god_of_the_dead.go
+@@ -106,7 +106,7 @@ func erebosGodOfTheDeadActivate(gs *gameengine.GameState, src *gameengine.Perman
+ 		})
+ 		return
+ 	}
+-	gameengine.LoseLife(gs, seatIdx, lifeCost, src.Card.DisplayName())
++gameengine.PenPay(gs); 	gameengine.LoseLife(gs, seatIdx, lifeCost, src.Card.DisplayName())
+ 	drawOne(gs, seatIdx, src.Card.DisplayName())
+ 	emit(gs, slug, src.Card.DisplayName(), map[string]interface{}{
+ 		"seat":      seatIdx,
+diff --git a/internal/gameengine/phases.go b/internal/gameengine/phases.go
+index 330bef4c..caaa2ba9 100644
+--- a/internal/gameengine/phases.go
++++ b/internal/gameengine/phases.go
+@@ -1340,7 +1340,7 @@ func CleanupHandSize(gs *GameState, seatIdx, maxSize int) {
+ 		toDiscard = cp[:overflow]
+ 	}
+ 	for _, c := range toDiscard {
+-		DiscardCard(gs, c, seatIdx)
++penDiscard(gs, "hand size"); 		DiscardCard(gs, c, seatIdx)
+ 		gs.LogEvent(Event{
+ 			Kind:   "discard",
+ 			Seat:   seatIdx,
+diff --git a/internal/gameengine/resolve.go b/internal/gameengine/resolve.go
+index 821b7f95..f1c5a99d 100644
+--- a/internal/gameengine/resolve.go
++++ b/internal/gameengine/resolve.go
+@@ -1326,6 +1326,7 @@ func applyDamage(gs *GameState, src *Permanent, t Target, amount int) (dealt int
+ 			return
+ 		}
+ 		gs.Seats[t.Seat].Life -= modified
++		if gs.Pen != nil { gs.Pen.playerHit(gs, src, "", t.Seat, modified, false, true) }
+ 		dealt = modified
+ 		// Track turn counters for noncombat damage / life loss.
+ 		gs.Seats[t.Seat].Turn.LifeLost += modified
+@@ -1421,9 +1422,11 @@ func applyDamage(gs *GameState, src *Permanent, t Target, amount int) (dealt int
+ 		// #383: the damage was marked and wore off at cleanup).
+ 		if src != nil && gs.IsCreatureOf(t.Permanent) &&
+ 			(HasWither(gs, src) || keywordActive(gs, src, "infect")) {
++			if gs.Pen != nil { gs.Pen.counterHit(gs, src, t.Permanent, modified) }
+ 			ApplyWitherDamageToCreature(gs, src, t.Permanent, modified)
+ 		} else {
+ 			t.Permanent.MarkedDamage += modified
++			if gs.Pen != nil { gs.Pen.damage(gs, src, "", 0, t.Permanent, modified, false) }
+ 		}
+ 		dealt = modified
+ 		gs.LogEvent(Event{
+@@ -1595,6 +1598,7 @@ func DiscardCard(gs *GameState, card *Card, seat int) {
+ 		return
+ 	}
+ 	gs.Seats[seat].Turn.Discarded++
++	if gs.Pen != nil { gs.Pen.discarded(gs, card, seat) }
+ 	// Write gs.Flags["discarded_N"] so the "opponent_discarded_this_turn"
+ 	// condition check in evalCondition can detect discard events.
+ 	if gs.Flags == nil {
+@@ -1883,6 +1887,7 @@ func resolveLoseLife(gs *GameState, src *Permanent, e *gameast.LoseLife) {
+ 		}
+ 		beforeLife := gs.Seats[seat].Life
+ 		gs.Seats[seat].Life -= modified
++		if gs.Pen != nil { gs.Pen.lifeChange(gs, seat, -modified, sourceName(src)) }
+ 		totalLost += modified
+ 		gs.LogEvent(Event{
+ 			Kind:   "lose_life",
+diff --git a/internal/gameengine/resolve_helpers.go b/internal/gameengine/resolve_helpers.go
+index 52f3e71a..1db85258 100644
+--- a/internal/gameengine/resolve_helpers.go
++++ b/internal/gameengine/resolve_helpers.go
+@@ -686,7 +686,7 @@ func resolveModificationEffect(gs *GameState, src *Permanent, e *gameast.Modific
+ 			if paid < 0 {
+ 				paid = 0
+ 			}
+-			LoseLife(gs, seat, paid, sourceName(src))
++PenPay(gs); 			LoseLife(gs, seat, paid, sourceName(src))
+ 		}
+ 
+ 	// -----------------------------------------------------------------
+@@ -4358,13 +4358,13 @@ func resolveModificationEffect(gs *GameState, src *Permanent, e *gameast.Modific
+ 		lifePaid := 0
+ 		if e.ModKind == "may_pay_life" {
+ 			if seat >= 0 && seat < len(gs.Seats) && gs.Seats[seat].Life > 1 {
+-				LoseLife(gs, seat, 1, sourceName(src))
++PenPay(gs); 				LoseLife(gs, seat, 1, sourceName(src))
+ 				gs.Seats[seat].Turn.LifePaid++
+ 				lifePaid = 1
+ 			}
+ 		} else if e.ModKind == "pay_any_amount" {
+ 			if seat >= 0 && seat < len(gs.Seats) && gs.Seats[seat].Life > 1 {
+-				LoseLife(gs, seat, 1, sourceName(src))
++PenPay(gs); 				LoseLife(gs, seat, 1, sourceName(src))
+ 				gs.Seats[seat].Turn.LifePaid++
+ 				lifePaid = 1
+ 			}
+diff --git a/internal/gameengine/sba.go b/internal/gameengine/sba.go
+index 3e877947..1d7857c8 100644
+--- a/internal/gameengine/sba.go
++++ b/internal/gameengine/sba.go
+@@ -2408,7 +2408,7 @@ func destroyPermSBAWithObserver(gs *GameState, p *Permanent, reason, rule string
+ 	if z := repl.String("to_zone"); z != "" {
+ 		destZone = z
+ 	}
+-	if !gs.removePermanent(p) {
++penWhy(gs, reason, destZone, nil); 	if !gs.removePermanent(p) {
+ 		return
+ 	}
+ 	// Drop replacement registrations so chained events can't target a
+@@ -2487,7 +2487,7 @@ func sacrificePermSBA(gs *GameState, p *Permanent, reason, rule string, extra ma
+ 	if z := repl.String("to_zone"); z != "" {
+ 		destZone = z
+ 	}
+-	if !gs.removePermanent(p) {
++penWhy(gs, "sacrifice", destZone, p); 	if !gs.removePermanent(p) {
+ 		return
+ 	}
+ 	gs.UnregisterReplacementsForPermanent(p)
+diff --git a/internal/gameengine/stack.go b/internal/gameengine/stack.go
+index 21e49d25..db2db5b4 100644
+--- a/internal/gameengine/stack.go
++++ b/internal/gameengine/stack.go
+@@ -208,6 +208,7 @@ func pushStackItem(gs *GameState, item *StackItem, announcementComplete bool) *S
+ 		}
+ 		noteZoneMove(gs, item.Card, from, "stack")
+ 	}
++	if gs.Pen != nil { gs.Pen.pushed(gs, item) }
+ 	if item.Kind == "triggered" && item.Targets == nil {
+ 		if filter, ok := announceTargetFilter(item); ok {
+ 			filter = narrowToItemEventPlayer(item, filter)
+@@ -2011,6 +2012,7 @@ func PriorityRound(gs *GameState) {
+ 			return
+ 		}
+ 		top := gs.Stack[len(gs.Stack)-1]
++		if gs.Pen != nil { gs.Pen.announceAll(gs) }
+ 		// CR §702.61a: with a split-second spell in play, nobody can cast
+ 		// non-mana spells — so nobody can respond. Short-circuit the round.
+ 		if SplitSecondActive(gs) {
+@@ -2748,6 +2750,10 @@ func ResolveStackTop(gs *GameState) {
+ 	// it to finish (instanceid_sweep_hold.go).
+ 	beginSweepHold(gs)
+ 	defer endSweepHold(gs)
++	if gs.Pen != nil {
++		gs.Pen.popped(gs, item)
++		defer gs.Pen.done(gs, item)
++	}
+ 
+ 	// Census limbo-window guard (r63, seed-7777 game-76 Biorhythm): from
+ 	// this pop until the final zone routing below, item.Card is absent
+diff --git a/internal/gameengine/state.go b/internal/gameengine/state.go
+index d77f8d2f..0adb75b4 100644
+--- a/internal/gameengine/state.go
++++ b/internal/gameengine/state.go
+@@ -134,6 +134,9 @@ type GameState struct {
+ 	// reach the tap. Must not mutate gs.
+ 	EventTap func(gs *GameState, ev *Event)
+ 
++	// Pen records full games for the penalty count. nil = off.
++	Pen *PenRec
++
+ 	// Cards points at the loaded corpus. Resolver handlers reach in via
+ 	// Cards.Get(name) when they need to spawn token cards or reveal cards.
+ 	Cards *astload.Corpus
+@@ -3185,6 +3188,7 @@ func (gs *GameState) removePermanent(p *Permanent) bool {
+ 			if q == p {
+ 				rememberEvolveDeparture(gs, p)
+ 				gs.Seats[p.Controller].Battlefield = append(bf[:i], bf[i+1:]...)
++				if gs.Pen != nil { gs.Pen.leave(gs, p) }
+ 				ceaseIfToken()
+ 				return true
+ 			}
+@@ -3210,6 +3214,7 @@ func (gs *GameState) removePermanent(p *Permanent) bool {
+ 			if q == p {
+ 				rememberEvolveDeparture(gs, p)
+ 				s.Battlefield = append(s.Battlefield[:i], s.Battlefield[i+1:]...)
++				if gs.Pen != nil { gs.Pen.leave(gs, p) }
+ 				ceaseIfToken()
+ 				return true
+ 			}
+@@ -3511,6 +3516,7 @@ func GainLife(gs *GameState, seat, amount int, source string) int {
+ 	amount = modified
+ 
+ 	s.Life += amount
++	if gs.Pen != nil { gs.Pen.lifeChange(gs, seat, amount, source) }
+ 	s.Turn.LifeGained += amount
+ 	if s.Flags == nil {
+ 		s.Flags = map[string]int{}
+@@ -3573,6 +3579,7 @@ func LoseLife(gs *GameState, seat, amount int, source string) {
+ 		return
+ 	}
+ 	s.Life -= amount
++	if gs.Pen != nil { gs.Pen.lifeChange(gs, seat, -amount, source) }
+ 	s.Turn.LifeLost += amount
+ 	if s.Flags == nil {
+ 		s.Flags = map[string]int{}
+@@ -3637,6 +3644,7 @@ func DealDamage(gs *GameState, seat, amount int, source string) {
+ 		return
+ 	}
+ 	s.Life -= amount
++	if gs.Pen != nil { gs.Pen.playerHit(gs, nil, source, seat, amount, false, true) }
+ 	s.Turn.LifeLost += amount
+ 	s.Turn.DamageReceived += amount
+ 	if s.Flags == nil {
+diff --git a/internal/gameengine/tokens.go b/internal/gameengine/tokens.go
+index bf28712f..f72dfbba 100644
+--- a/internal/gameengine/tokens.go
++++ b/internal/gameengine/tokens.go
+@@ -587,7 +587,7 @@ func ActivatePredefinedTokenAbility(gs *GameState, seatIdx int, perm *Permanent)
+ 		perm.Tapped = true
+ 	}
+ 	if needsDiscard && discardChoice != nil {
+-		DiscardCard(gs, discardChoice, seatIdx)
++penDiscard(gs, "cost"); 		DiscardCard(gs, discardChoice, seatIdx)
+ 	}
+ 	SacrificePermanent(gs, perm, sub+"_ability")
+ 
+diff --git a/internal/gameengine/ward_alt_payment.go b/internal/gameengine/ward_alt_payment.go
+index d7a9a8fd..8514e83c 100644
+--- a/internal/gameengine/ward_alt_payment.go
++++ b/internal/gameengine/ward_alt_payment.go
+@@ -325,7 +325,7 @@ func payWardByDiscard(gs *GameState, caster *Seat, source *Permanent, cost WardC
+ 	// stat. Pre-r60-normalize the ward alt-payment path direct-spliced
+ 	// caster.Hand and silently bypassed every one of those — a ward-
+ 	// alt-paid card with madness should be Madness-cast, not graveyarded.
+-	DiscardCard(gs, card, caster.Idx)
++penDiscard(gs, "cost"); 	DiscardCard(gs, card, caster.Idx)
+ 	gs.LogEvent(Event{
+ 		Kind:   "discard",
+ 		Seat:   caster.Idx,
+@@ -410,7 +410,7 @@ func payWardByLife(gs *GameState, caster *Seat, source *Permanent, cost WardCost
+ 	// already use canonical helpers (SacrificePermanent / DiscardCard /
+ 	// AddCounter), so a ward-pay-life payment silently fired no life-loss
+ 	// triggers (and bypassed the post-end guard flagged in the judge sweep).
+-	LoseLife(gs, caster.Idx, n, "ward_alt_pay_life")
++PenPay(gs); 	LoseLife(gs, caster.Idx, n, "ward_alt_pay_life")
+ 	return true, map[string]interface{}{
+ 		"paid_life":         n,
+ 		"caster_life_after": caster.Life,
+diff --git a/internal/gameengine/zone_cast.go b/internal/gameengine/zone_cast.go
+index 136dcb97..ec1eb983 100644
+--- a/internal/gameengine/zone_cast.go
++++ b/internal/gameengine/zone_cast.go
+@@ -399,7 +399,7 @@ func CastFromZone(
+ 			addToZone(srcSeat, card, zone)
+ 			return nil, &CastError{Reason: "insufficient_life"}
+ 		}
+-		LoseLife(gs, seatIdx, perm.LifeCostInsteadOfMana, card.DisplayName())
++PenPay(gs); 		LoseLife(gs, seatIdx, perm.LifeCostInsteadOfMana, card.DisplayName())
+ 		seat.Turn.LifePaid += perm.LifeCostInsteadOfMana
+ 		result.LifePaid += perm.LifeCostInsteadOfMana
+ 	} else {
+diff --git a/internal/gameengine/zone_change.go b/internal/gameengine/zone_change.go
+index 83204f52..e2cea479 100644
+--- a/internal/gameengine/zone_change.go
++++ b/internal/gameengine/zone_change.go
+@@ -62,6 +62,7 @@ func destroyPermanentImpl(gs *GameState, perm *Permanent, source *Permanent, all
+ 	if gs == nil || perm == nil {
+ 		return false
+ 	}
++	if gs.Pen != nil { gs.Pen.tried(gs, perm) }
+ 
+ 	// §122.1c: Shield counter — "If this permanent would be destroyed or
+ 	// dealt damage, remove a shield counter from it instead."
+@@ -122,7 +123,7 @@ func destroyPermanentImpl(gs *GameState, perm *Permanent, source *Permanent, all
+ 		destZone = z
+ 	}
+ 
+-	if !gs.removePermanent(perm) {
++penWhy(gs, "destroy", destZone, source); 	if !gs.removePermanent(perm) {
+ 		return false
+ 	}
+ 
+@@ -215,6 +216,7 @@ func exilePermanent(gs *GameState, perm *Permanent, source *Permanent, instructi
+ 	if gs == nil || perm == nil {
+ 		return false
+ 	}
++	if gs.Pen != nil { gs.Pen.tried(gs, perm) }
+ 
+ 	// Run the would_be_exiled replacement chain.
+ 	repl := fireExileEvent(gs, perm, source)
+@@ -226,7 +228,7 @@ func exilePermanent(gs *GameState, perm *Permanent, source *Permanent, instructi
+ 		destZone = z
+ 	}
+ 
+-	if !gs.removePermanent(perm) {
++penWhy(gs, "exile", destZone, source); 	if !gs.removePermanent(perm) {
+ 		return false
+ 	}
+ 
+@@ -331,7 +333,7 @@ func sacrificePermanentImpl(gs *GameState, perm *Permanent, source *Permanent, r
+ 		destZone = z
+ 	}
+ 
+-	if !gs.removePermanent(perm) {
++penWhy(gs, "sacrifice", destZone, source); 	if !gs.removePermanent(perm) {
+ 		return false
+ 	}
+ 
+@@ -453,7 +455,7 @@ func BouncePermanent(gs *GameState, perm *Permanent, source *Permanent, dest str
+ 		dest = "hand"
+ 	}
+ 
+-	if !gs.removePermanent(perm) {
++penWhy(gs, "bounce", dest, source); 	if !gs.removePermanent(perm) {
+ 		return false
+ 	}
+ 

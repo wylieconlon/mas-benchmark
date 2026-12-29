@@ -1,4 +1,4 @@
-//! Not part of cantrip: puts a prepared position on the table at the start of the first main phase, between two frames.
+//! Not part of cantrip: puts a prepared position on the table in the first main phase, between two frames.
 use crate::{counters, ops, Cx, Game};
 use cantrip_api::*;
 use std::cell::RefCell;
@@ -31,7 +31,9 @@ pub struct Position {
 thread_local! { pub static BOARD: RefCell<Option<Position>> = const { RefCell::new(None) }; pub static IDS: RefCell<Vec<(String, ObjectId)>> = const { RefCell::new(Vec::new()) }; }
 
 pub(crate) fn due(game: &Game) -> bool {
+    // Only once the phase has begun: a card that is there at its beginning would trigger then.
     game.state.turn.number == 1 && game.state.turn.step() == Step::PrecombatMain && BOARD.with(|b| b.borrow().is_some())
+        && game.log.iter().rev().any(|r| matches!(r.event, Event::StepBegan { step: Step::PrecombatMain }))
 }
 
 pub(crate) fn place(game: &mut Game) {

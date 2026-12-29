@@ -1,0 +1,16 @@
+{
+ "name": "mtg-ecosystem",
+ "url": "https://github.com/joCaldwell/mtg-ecosystem",
+ "commit": "95f77a6cfd9dfe8648391311d181ed9aa2497d61",
+ "date": "2026-12-27",
+ "language": "Rust and TypeScript",
+ "license": "MIT",
+ "license of the files here": "Apache-2.0",
+ "cards from": "the printed text",
+ "settings": {
+  "default": {
+   "player": "written rules",
+   "about": "Its simulator's player `develop`: written rules."
+  }
+ }
+}
